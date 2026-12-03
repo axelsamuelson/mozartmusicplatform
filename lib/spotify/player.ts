@@ -871,7 +871,15 @@ function parseSpotifyUri(uri: string): { kind: "track" | "context"; uri: string 
   return { kind: "context", uri };
 }
 
+/** Last user-initiated play(), so auto-skip never skips a track the user just picked. */
+let lastExplicitPlay: { uri: string; at: number } | null = null;
+
+export function getLastExplicitPlay(): { uri: string; at: number } | null {
+  return lastExplicitPlay;
+}
+
 export async function play(spotifyUri: string): Promise<void> {
+  lastExplicitPlay = { uri: spotifyUri, at: Date.now() };
   try {
     const player = await ensurePlayer();
     await player.activateElement();

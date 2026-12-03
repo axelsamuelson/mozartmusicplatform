@@ -30,6 +30,9 @@ import {
 import { useLiveQueueAutoAdvance } from "@/lib/live/useLiveQueueAutoAdvance";
 import { useLiveSessionHostSync } from "@/lib/live/useLiveSessionHostSync";
 import { NowPlayingRatingDialog } from "@/components/NowPlayingRatingDialog";
+import { AutoSkipMenu } from "@/components/AutoSkipMenu";
+import { NowPlayingTempoIntensity } from "@/components/NowPlayingTempoIntensity";
+import { useAutoSkipRated } from "@/lib/playback/useAutoSkipRated";
 import { scoreBadgeClass } from "@/components/ScoreSlider";
 import {
   registerAuditClientProvider,
@@ -135,6 +138,7 @@ export function Player() {
   const [skipApiPoll, setSkipApiPoll] = useState(false);
   const [hostSyncEnabled, setHostSyncEnabled] = useState(false);
   const [queueAutoAdvanceEnabled, setQueueAutoAdvanceEnabled] = useState(false);
+  const [inLiveSession, setInLiveSession] = useState(false);
   const queueAdvancingRef = useRef(false);
   const [hasToken, setHasToken] = useState(false);
   const [playbackReady, setPlaybackReady] = useState(false);
@@ -207,8 +211,10 @@ export function Player() {
       clearActiveLiveSession();
       setSkipApiPoll(false);
       setHostSyncEnabled(false);
+      setInLiveSession(false);
       return;
     }
+    setInLiveSession(Boolean(active?.sessionId));
     setSkipApiPoll(shouldSkipPlaybackApiPoll(active, currentUserId));
     setHostSyncEnabled(shouldEnableLiveSessionHostSync(active, currentUserId));
     setQueueAutoAdvanceEnabled(
@@ -658,11 +664,39 @@ export function Player() {
     runTransport(() => next());
   }, [optimisticSkip, runTransport, scheduleTransportPolls]);
 
+  const {
+    settings: autoSkipSettings,
+    updateSettings: updateAutoSkipSettings,
+    suspended: autoSkipSuspended,
+    markManualPrevious,
+  } = useAutoSkipRated({
+    enabled: hasUser && hasToken && !inLiveSession,
+    trackId: nowTrackId,
+    isPlaying: Boolean(playback?.isPlaying),
+    isRateableTrack: nowPlayingIsRateableTrack,
+    onSkip: () => {
+      const name = playback?.trackName ?? null;
+      toast.message("Skipped rated track", {
+        id: "wam-auto-skip",
+        description: name ?? undefined,
+        duration: 2_500,
+      });
+      onNextTrack();
+    },
+    onSuspended: () => {
+      toast.message("Auto-skip paused", {
+        id: "wam-auto-skip",
+        description: "Too many rated tracks in a row. Toggle auto-skip to resume.",
+      });
+    },
+  });
+
   const onPreviousTrack = useCallback(() => {
+    markManualPrevious();
     optimisticSkip("previous");
     scheduleTransportPolls();
     runTransport(() => previous());
-  }, [optimisticSkip, runTransport, scheduleTransportPolls]);
+  }, [markManualPrevious, optimisticSkip, runTransport, scheduleTransportPolls]);
 
   const handleReconnectSpotify = useCallback(async () => {
     const supabase = createClient();
@@ -727,6 +761,19 @@ export function Player() {
     }
   };
 
+  const autoSkipMenu = (
+    <AutoSkipMenu
+      settings={autoSkipSettings}
+      onChange={updateAutoSkipSettings}
+      suspended={autoSkipSuspended}
+      disabledReason={
+        inLiveSession && autoSkipSettings.enabled
+          ? "Off during Live Sessions"
+          : null
+      }
+    />
+  );
+
   if (!hasToken) {
     return (
       <div
@@ -776,18 +823,28 @@ export function Player() {
           </div>
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center gap-0.5 pr-1">
-            {trackHref ? (
-              <Link
-                href={trackHref}
-                className="truncate text-[13px] font-medium leading-tight text-white hover:underline"
-              >
-                {trackTitle}
-              </Link>
-            ) : (
-              <p className="truncate text-[13px] font-medium leading-tight text-white">
-                {hasAnyTrack ? trackTitle : "Nothing playing"}
-              </p>
-            )}
+            <div className="flex min-w-0 items-center gap-1.5">
+              {trackHref ? (
+                <Link
+                  href={trackHref}
+                  className="min-w-0 truncate text-[13px] font-medium leading-tight text-white hover:underline"
+                >
+                  {trackTitle}
+                </Link>
+              ) : (
+                <p className="min-w-0 truncate text-[13px] font-medium leading-tight text-white">
+                  {hasAnyTrack ? trackTitle : "Nothing playing"}
+                </p>
+              )}
+              {canShowRate && currentTrackRating ? (
+                <NowPlayingTempoIntensity
+                  variant="compact"
+                  tempo={currentTrackRating.tempo}
+                  intensity={currentTrackRating.intensity}
+                  onClick={() => setRateDialogOpen(true)}
+                />
+              ) : null}
+            </div>
             <div className="flex min-w-0 items-baseline gap-1 truncate text-[11px] leading-tight text-white/50">
               {artistHref ? (
                 <Link
@@ -861,6 +918,7 @@ export function Player() {
             >
               <SkipForward className="size-4" />
             </button>
+            {autoSkipMenu}
             <RecentlyPlayed />
           </div>
         </div>
@@ -958,12 +1016,21 @@ export function Player() {
               <SkipForward className="size-4" />
             </button>
             <RecentlyPlayed />
+            {autoSkipMenu}
           </div>
           <PlayerSeekBar playback={playback} onSeek={onSeek} />
         </div>
 
         <div className="order-3 hidden min-h-0 flex-1 basis-0 items-center justify-end gap-4 md:order-none md:flex md:pl-3">
           <LiveSessionButton canStart={Boolean(canShowRate)} />
+          {canShowRate && currentTrackRating ? (
+            <NowPlayingTempoIntensity
+              variant="full"
+              tempo={currentTrackRating.tempo}
+              intensity={currentTrackRating.intensity}
+              onClick={() => setRateDialogOpen(true)}
+            />
+          ) : null}
           {canShowRate ? (
             <button
               type="button"

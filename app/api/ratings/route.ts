@@ -13,6 +13,10 @@ import {
 import { replaceRatingTags } from "@/lib/ratings/replaceRatingTags";
 import { loadScoreHistory } from "@/lib/ratings/scoreHistory";
 import type { DashboardStats } from "@/lib/types/ratings";
+import {
+  ratedTrackFactsFromRow,
+  type RatedTrackIndex,
+} from "@/lib/playback/autoSkipRated";
 
 function statsFromScoreRows(
   rows: Array<{ score?: unknown; updated_at?: unknown }>,
@@ -76,6 +80,29 @@ export async function GET(request: NextRequest) {
       }
     }
     return NextResponse.json({ scores });
+  }
+
+  // Compact per-track facts for Player auto-skip (rated / tempo+intensity / genre).
+  if (request.nextUrl.searchParams.get("skip_index") === "1") {
+    const index: RatedTrackIndex = {};
+    const page = 1000;
+    for (let from = 0; ; from += page) {
+      const { data, error } = await supabase
+        .from("ratings")
+        .select("spotify_id, tempo, intensity, rating_genres ( genre_tag_id )")
+        .eq("user_id", user.id)
+        .range(from, from + page - 1);
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+      const rows = data ?? [];
+      for (const r of rows) {
+        const sid = r.spotify_id as string;
+        if (sid) index[sid] = ratedTrackFactsFromRow(r as Record<string, unknown>);
+      }
+      if (rows.length < page) break;
+    }
+    return NextResponse.json({ index });
   }
 
   if (request.nextUrl.searchParams.get("scores_only") === "1") {

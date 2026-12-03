@@ -61,3 +61,10 @@ export function comboDescriptor(tempo: number, intensity: number): ComboDescript
     pillClass: "border-white/20 bg-white/10 text-white/70",
   };
 }
+
+/** Background twin of `scaleValueColorClass`, for meters and dots. */
+export function scaleValueBgClass(value: number): string {
+  if (value <= 3) return "bg-blue-400";
+  if (value <= 6) return "bg-white/80";
+  return "bg-wam";
+}
