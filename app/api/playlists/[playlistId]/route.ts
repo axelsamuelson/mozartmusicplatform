@@ -4,7 +4,10 @@ import { loadMatchedPlaylistTracks } from "@/lib/playlist/loadMatchedTracks";
 import { parsePlaylistPatchBody, playlistFiltersToDbColumns } from "@/lib/playlist/playlistFilters";
 import { assertWamOwned } from "@/lib/spotify/playlistGuard";
 import { SPOTIFY_CIRCUIT_UNAVAILABLE_MSG } from "@/lib/spotify/rateLimiter";
-import { unfollowSpotifyPlaylist } from "@/lib/spotify/userPlaylistSpotify";
+import {
+  renameSpotifyPlaylist,
+  unfollowSpotifyPlaylist,
+} from "@/lib/spotify/userPlaylistSpotify";
 import { createClient } from "@/lib/supabase/server";
 import { requireProviderAccessToken } from "@/lib/supabase/providerToken";
 import type { WamPlaylistRow } from "@/lib/types/playlists";
@@ -97,13 +100,63 @@ export async function PATCH(
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 
-  if (!patch.sort_order && !patch.filters) {
+  if (!patch.sort_order && !patch.filters && !patch.name) {
     return NextResponse.json({ error: "No fields to update" }, { status: 400 });
   }
 
   const update: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
   };
+
+  if (patch.name) {
+    const { data: current, error: curErr } = await supabase
+      .from("wam_playlists")
+      .select("name, spotify_playlist_id")
+      .eq("id", playlistId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (curErr) {
+      return NextResponse.json({ error: curErr.message }, { status: 500 });
+    }
+    if (!current) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    if (current.name !== patch.name) {
+      const spotifyId = current.spotify_playlist_id as string;
+      try {
+        await assertWamOwned(spotifyId, user.id);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "";
+        if (msg === "NOT_WAM_OWNED") {
+          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+        return NextResponse.json({ error: msg }, { status: 500 });
+      }
+      let accessToken: string;
+      try {
+        accessToken = await requireProviderAccessToken(supabase);
+      } catch (err) {
+        const m = err instanceof Error ? err.message : "";
+        if (m === "MISSING_SPOTIFY_TOKEN") {
+          return NextResponse.json(
+            { error: "Spotify session missing; sign in again with Spotify." },
+            { status: 401 },
+          );
+        }
+        return NextResponse.json({ error: m }, { status: 500 });
+      }
+      try {
+        await renameSpotifyPlaylist(accessToken, spotifyId, patch.name);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "Spotify rename failed";
+        if (msg === SPOTIFY_CIRCUIT_UNAVAILABLE_MSG) {
+          return NextResponse.json({ error: msg }, { status: 503 });
+        }
+        return NextResponse.json({ error: msg }, { status: 502 });
+      }
+      update.name = patch.name;
+    }
+  }
   if (patch.sort_order) update.sort_order = patch.sort_order;
   if (patch.filters) {
     Object.assign(update, playlistFiltersToDbColumns(patch.filters));

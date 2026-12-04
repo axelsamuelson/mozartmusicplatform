@@ -113,7 +113,10 @@ export function playlistFiltersToDbColumns(
   };
 }
 
+export const PLAYLIST_NAME_MAX = 100;
+
 export function parsePlaylistPatchBody(body: {
+  name?: unknown;
   sort_order?: unknown;
   filter_genres?: unknown;
   filter_moments?: unknown;
@@ -126,13 +129,24 @@ export function parsePlaylistPatchBody(body: {
   filter_release_year_min?: unknown;
   filter_release_year_max?: unknown;
 }): {
+  name?: string;
   sort_order?: PlaylistSortOrder;
   filters?: PlaylistFiltersState;
 } {
   const out: {
+    name?: string;
     sort_order?: PlaylistSortOrder;
     filters?: PlaylistFiltersState;
   } = {};
+
+  if (body.name !== undefined) {
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (!name) throw new Error("Name cannot be empty");
+    if (name.length > PLAYLIST_NAME_MAX) {
+      throw new Error(`Name must be at most ${PLAYLIST_NAME_MAX} characters`);
+    }
+    out.name = name;
+  }
 
   if (body.sort_order !== undefined) {
     const sort = parsePlaylistSortOrder(body.sort_order);

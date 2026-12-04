@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Check, Pencil, X } from "lucide-react";
 
 import { PlaylistBuilder } from "@/components/PlaylistBuilder";
 import { PlaylistCover } from "@/components/PlaylistCover";
@@ -33,6 +34,8 @@ export default function PlaylistDetailPage() {
   const playlistId = params.playlistId as string;
 
   const [playlist, setPlaylist] = useState<WamPlaylistRow | null>(null);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
   const [previewTracks, setPreviewTracks] = useState<RatingDetail[]>([]);
   const [filters, setFilters] = useState<PlaylistFiltersState | null>(null);
   const [savedFiltersKey, setSavedFiltersKey] = useState("");
@@ -194,6 +197,35 @@ export default function PlaylistDetailPage() {
     }
   }
 
+  async function handleRename() {
+    if (!playlist || nameDraft == null) return;
+    const name = nameDraft.trim();
+    if (!name || name === playlist.name) {
+      setNameDraft(null);
+      return;
+    }
+    setRenaming(true);
+    try {
+      const res = await fetch(`/api/playlists/${encodeURIComponent(playlistId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        playlist?: WamPlaylistRow;
+      };
+      if (!res.ok) throw new Error(body.error || "Could not rename");
+      if (body.playlist) setPlaylist(body.playlist);
+      setNameDraft(null);
+      toast.success("Renamed on WAM and Spotify");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not rename");
+    } finally {
+      setRenaming(false);
+    }
+  }
+
   async function handleDelete() {
     if (!playlist) return;
     if (!window.confirm(`Delete “${playlist.name}” from WAM and Spotify?`)) return;
@@ -266,9 +298,63 @@ export default function PlaylistDetailPage() {
                 className="size-24 shrink-0 rounded-2xl border border-white/10 md:size-28"
               />
               <div className="min-w-0 space-y-2">
-                <h1 className="text-2xl font-bold tracking-tight text-white md:text-3xl">
-                  {playlist.name}
-                </h1>
+                {nameDraft != null ? (
+                  <form
+                    className="flex items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void handleRename();
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      value={nameDraft}
+                      maxLength={100}
+                      disabled={renaming}
+                      onChange={(e) => setNameDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setNameDraft(null);
+                      }}
+                      aria-label="Playlist name"
+                      className="min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xl font-bold tracking-tight text-white outline-none focus:border-wam/60 md:text-2xl"
+                    />
+                    <Button
+                      type="submit"
+                      size="icon"
+                      disabled={renaming || !nameDraft.trim()}
+                      aria-label="Save name"
+                      className="size-9 shrink-0 rounded-full bg-wam text-black hover:bg-wam/90"
+                    >
+                      <Check className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      disabled={renaming}
+                      onClick={() => setNameDraft(null)}
+                      aria-label="Cancel rename"
+                      className="size-9 shrink-0 rounded-full text-white/60 hover:bg-white/10 hover:text-white"
+                    >
+                      <X className="size-4" />
+                    </Button>
+                  </form>
+                ) : (
+                  <div className="group/name flex items-center gap-2">
+                    <h1 className="min-w-0 text-2xl font-bold tracking-tight break-words text-white md:text-3xl">
+                      {playlist.name}
+                    </h1>
+                    <button
+                      type="button"
+                      onClick={() => setNameDraft(playlist.name)}
+                      aria-label="Rename playlist"
+                      title="Rename"
+                      className="shrink-0 rounded-full p-1.5 text-white/40 transition-colors hover:bg-white/10 hover:text-white"
+                    >
+                      <Pencil className="size-4" />
+                    </button>
+                  </div>
+                )}
                 <p className="text-sm text-white/50">{summarizePlaylistFilters(playlist)}</p>
                 <PlaylistFilterChips playlist={playlist} />
               </div>

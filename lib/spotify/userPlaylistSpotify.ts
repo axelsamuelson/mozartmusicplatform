@@ -299,3 +299,28 @@ export async function unfollowSpotifyPlaylist(
     throw new Error(`Spotify unfollow playlist failed: ${res.status} ${t.slice(0, 200)}`);
   }
 }
+
+/** Rename a playlist on Spotify (caller must assert WAM ownership first). */
+export async function renameSpotifyPlaylist(
+  accessToken: string,
+  playlistId: string,
+  name: string,
+): Promise<void> {
+  assertSpotifyCircuitAvailable();
+  const res = await fetch(
+    `https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ name }),
+      cache: "no-store",
+    },
+  );
+  if (!res.ok) {
+    const t = await res.text();
+    throw new Error(`Spotify rename playlist failed: ${res.status} ${t.slice(0, 200)}`);
+  }
+}
