@@ -79,6 +79,7 @@ function ScaleRow({
       </div>
       <OptionalSlider
         aria-label={label}
+        hint={`Tap to set ${label.toLowerCase()}`}
         min={1}
         max={10}
         value={value}
@@ -92,11 +93,11 @@ function ScaleRow({
       />
       <p
         className={cn(
-          value != null ? "text-white/40" : "italic text-white/30",
+          value != null ? "text-white/40" : "font-medium text-wam/80",
           compact ? "text-[10px]" : "text-[11px] md:text-xs",
         )}
       >
-        {value != null ? valueLabel : "Not rated · tap to set"}
+        {value != null ? valueLabel : `Not rated yet · tap anywhere on the bar`}
       </p>
     </div>
   );

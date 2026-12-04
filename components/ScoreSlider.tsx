@@ -58,6 +58,7 @@ export function ScoreSlider({
       </div>
       <OptionalSlider
         aria-label="Score"
+        hint="Tap to set score"
         min={0}
         max={100}
         value={value}
@@ -66,7 +67,9 @@ export function ScoreSlider({
         className={cn(isDialog ? "py-2" : "py-1")}
       />
       {value == null ? (
-        <p className="text-xs italic text-white/35">Not rated yet · tap the bar to set a score</p>
+        <p className="text-xs font-medium text-wam/80">
+          Not rated yet · tap anywhere on the bar to set a score
+        </p>
       ) : !isDialog ? (
         <p className="hidden text-xs text-white/50 md:block">0 = lowest, 100 = highest</p>
       ) : null}

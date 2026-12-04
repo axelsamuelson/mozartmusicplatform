@@ -355,6 +355,7 @@ export function NowPlayingRatingDialog({
                       </div>
                       <OptionalSlider
                         aria-label="Score"
+                        hint="Tap to set score"
                         className="mt-3 w-full py-1"
                         min={0}
                         max={100}
@@ -366,8 +367,8 @@ export function NowPlayingRatingDialog({
                         disabled={saving || deleting}
                       />
                       {score == null ? (
-                        <p className="mt-2 text-xs italic text-white/35">
-                          Not rated yet · tap the bar to set a score
+                        <p className="mt-2 text-xs font-medium text-wam/80">
+                          Not rated yet · tap anywhere on the bar to set a score
                         </p>
                       ) : null}
                     </section>
