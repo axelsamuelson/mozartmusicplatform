@@ -12,7 +12,7 @@ import {
   type AutoSkipSettings,
   type RatedTrackIndex,
 } from "@/lib/playback/autoSkipRated";
-import { buildHandoffTrackIds } from "@/lib/playback/handoffPlan";
+import { buildHandoffTrackIds, shuffled } from "@/lib/playback/handoffPlan";
 import { getKnownPollLeader } from "@/lib/playback/pollLeader";
 import { getLastExplicitPlay, playUrisOnActiveDevice } from "@/lib/spotify/player";
 import { WAM_RATINGS_MUTATED } from "@/lib/wamRatingEvents";
@@ -29,6 +29,36 @@ const CONTEXT_PREFETCH_MS = 20_000;
 const CONTEXT_CACHE_MS = 10 * 60_000;
 /** A track change with more than this left on the previous track was a manual pick. */
 const NATURAL_END_WINDOW_MS = 8_000;
+
+/** One handoff per context per this window; protects against any replay loop. */
+const SAME_CONTEXT_HANDOFF_COOLDOWN_MS = 30 * 60_000;
+const LAST_HANDOFF_KEY = "wam-auto-skip-last-handoff";
+
+function recentlyHandedOff(contextUri: string): boolean {
+  try {
+    const raw = window.sessionStorage.getItem(LAST_HANDOFF_KEY);
+    if (!raw) return false;
+    const last = JSON.parse(raw) as { contextUri?: string; at?: number };
+    return (
+      last.contextUri === contextUri &&
+      typeof last.at === "number" &&
+      Date.now() - last.at < SAME_CONTEXT_HANDOFF_COOLDOWN_MS
+    );
+  } catch {
+    return false;
+  }
+}
+
+function rememberHandoff(contextUri: string) {
+  try {
+    window.sessionStorage.setItem(
+      LAST_HANDOFF_KEY,
+      JSON.stringify({ contextUri, at: Date.now() }),
+    );
+  } catch {
+    /* storage unavailable */
+  }
+}
 
 type ContextTracks = { trackIds: string[]; shuffle: boolean };
 const contextCache = new Map<string, { at: number; data: ContextTracks }>();
@@ -182,8 +212,11 @@ export function useAutoSkipRated({
   const handoff = useCallback(async (contextUri: string, afterTrackId: string) => {
     const idx = indexRef.current;
     if (!idx || handoffBusyRef.current) return false;
+    if (recentlyHandedOff(contextUri)) return false;
     handoffBusyRef.current = true;
     try {
+      // Shuffle state can change between handoffs, so don't trust a cached copy.
+      contextCache.delete(contextUri);
       const ctx = await loadContextTracks(contextUri);
       if (!ctx) return false;
       const plan = buildHandoffTrackIds({
@@ -198,7 +231,9 @@ export function useAutoSkipRated({
       if (contextUriRef.current !== contextUri || trackIdRef.current !== afterTrackId) {
         return false;
       }
-      await playUrisOnActiveDevice(plan.ids.map((id) => `spotify:track:${id}`));
+      const ids = ctx.shuffle ? shuffled(plan.ids) : plan.ids;
+      rememberHandoff(contextUri);
+      await playUrisOnActiveDevice(ids.map((id) => `spotify:track:${id}`));
       handedOffAtRef.current = Date.now();
       onHandoffRef.current?.(plan.removed);
       return true;

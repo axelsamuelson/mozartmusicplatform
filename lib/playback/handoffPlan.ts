@@ -26,7 +26,10 @@ export function buildHandoffTrackIds(params: {
   let candidates = contextTrackIds;
   if (!shuffle && currentTrackId) {
     const at = contextTrackIds.indexOf(currentTrackId);
-    if (at >= 0) candidates = contextTrackIds.slice(at + 1);
+    // Unknown position (relinked id, track not in this context): starting from the
+    // top would replay the playlist from its first unrated track, so don't hand off.
+    if (at < 0) return { ids: [], removed: 0 };
+    candidates = contextTrackIds.slice(at + 1);
   }
 
   const seen = new Set<string>();
@@ -42,4 +45,14 @@ export function buildHandoffTrackIds(params: {
     if (ids.length < max) ids.push(id);
   }
   return { ids, removed };
+}
+
+/** Fisher–Yates; with shuffle on, a filtered list must not always start at the same track. */
+export function shuffled<T>(xs: T[], random: () => number = Math.random): T[] {
+  const out = xs.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
 }

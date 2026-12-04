@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import type { AutoSkipSettings } from "../autoSkipRated";
-import { buildHandoffTrackIds } from "../handoffPlan";
+import { buildHandoffTrackIds, shuffled } from "../handoffPlan";
 
 const settings: AutoSkipSettings = {
   enabled: true,
@@ -35,15 +35,22 @@ describe("buildHandoffTrackIds", () => {
     assert.deepEqual(r, { ids: ["b"], removed: 1 });
   });
 
-  it("falls back to the whole context when the current track isn't in it", () => {
+  it("does not hand off when the current track isn't in the context", () => {
     const r = buildHandoffTrackIds({
-      contextTrackIds: ["a", "b"],
+      contextTrackIds: ["a", "b", "c"],
       currentTrackId: "x",
       shuffle: false,
-      index: {},
+      index: { a: rated },
       settings,
     });
-    assert.deepEqual(r, { ids: ["a", "b"], removed: 0 });
+    assert.deepEqual(r, { ids: [], removed: 0 });
+  });
+
+  it("shuffled keeps all items", () => {
+    let seed = 0.3;
+    const rnd = () => (seed = (seed * 9301 + 0.49297) % 1);
+    const out = shuffled(["a", "b", "c", "d"], rnd);
+    assert.deepEqual([...out].sort(), ["a", "b", "c", "d"]);
   });
 
   it("respects requirement settings", () => {
