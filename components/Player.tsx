@@ -820,14 +820,6 @@ export function Player() {
                 <Play className="size-4" />
               </div>
             )}
-            {canShowRate && currentTrackRating ? (
-              <NowPlayingTempoIntensity
-                variant="overlay"
-                tempo={currentTrackRating.tempo}
-                intensity={currentTrackRating.intensity}
-                onClick={() => setRateDialogOpen(true)}
-              />
-            ) : null}
           </div>
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center gap-0.5 pr-1">
@@ -886,13 +878,21 @@ export function Player() {
                     : "Rate this track (R)"
                 }
                 className={cn(
-                  "mr-0.5 flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-xs font-semibold tabular-nums transition-colors",
+                  "mr-0.5 flex h-9 min-w-9 flex-col items-center justify-center rounded-full px-2.5 text-xs font-semibold leading-none tabular-nums transition-colors",
                   currentTrackRating
                     ? scoreBadgeClass(currentTrackRating.score)
                     : "border border-white/20 text-white/70 active:border-wam active:text-wam",
                 )}
               >
                 {currentTrackRating ? currentTrackRating.score : "Rate"}
+                {currentTrackRating ? (
+                  <NowPlayingTempoIntensity
+                    variant="inline"
+                    tempo={currentTrackRating.tempo}
+                    intensity={currentTrackRating.intensity}
+                    className="mt-0.5"
+                  />
+                ) : null}
               </button>
             ) : null}
             <LiveSessionButton canStart={Boolean(canShowRate)} compact />

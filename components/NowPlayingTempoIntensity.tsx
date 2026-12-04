@@ -48,7 +48,7 @@ function Meter({ value, symbol }: { value: number; symbol: string }) {
 /**
  * Tempo/intensity of the now-playing rating, shown in the Player.
  * `full` = combo label + two segmented meters (desktop); `compact` = tiny pill;
- * `overlay` = strip across the bottom of the cover art (mobile, never covers text).
+ * `inline` = tiny non-interactive line inside the mobile score badge.
  */
 export function NowPlayingTempoIntensity({
   tempo,
@@ -59,7 +59,7 @@ export function NowPlayingTempoIntensity({
 }: {
   tempo: number | null | undefined;
   intensity: number | null | undefined;
-  variant: "full" | "compact" | "overlay";
+  variant: "full" | "compact" | "inline";
   onClick?: () => void;
   className?: string;
 }) {
@@ -75,15 +75,13 @@ export function NowPlayingTempoIntensity({
     .join(", ");
   const combo = hasTempo && hasIntensity ? comboDescriptor(tempo, intensity) : null;
 
-  if (variant === "overlay") {
+  // Non-interactive text, for use inside another button (mobile score badge).
+  if (variant === "inline") {
     return (
-      <button
-        type="button"
-        onClick={onClick}
+      <span
         aria-label={label}
-        title={label}
         className={cn(
-          "absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-t from-black/90 via-black/75 to-black/0 pt-1.5 pb-px text-[9px] font-bold leading-none tabular-nums",
+          "flex items-center gap-1 rounded-full bg-black/55 px-1 py-px text-[9px] font-bold leading-none tabular-nums",
           className,
         )}
       >
@@ -91,7 +89,7 @@ export function NowPlayingTempoIntensity({
         {hasIntensity ? (
           <span className={scaleValueColorClass(intensity)}>⚡{intensity}</span>
         ) : null}
-      </button>
+      </span>
     );
   }
 
