@@ -11,7 +11,7 @@ function delay(ms: number): Promise<void> {
 }
 
 /** GET with 429 backoff (Retry-After or exponential) to avoid failing the whole library load. */
-async function spotifyGetJson<T>(accessToken: string, url: string): Promise<T> {
+export async function spotifyGetJson<T>(accessToken: string, url: string): Promise<T> {
   if (isSpotifyCircuitOpen()) {
     throw new Error("Spotify API 429: circuit open");
   }

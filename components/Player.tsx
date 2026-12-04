@@ -706,20 +706,22 @@ export function Player() {
     updateSettings: updateAutoSkipSettings,
     suspended: autoSkipSuspended,
     markManualPrevious,
+    markWamNext,
   } = useAutoSkipRated({
     enabled: hasUser && hasToken && !inLiveSession,
     trackId: nowTrackId,
     isPlaying: Boolean(playback?.isPlaying),
     isRateableTrack: nowPlayingIsRateableTrack,
-    onSkip: () => {
-      const name = playback?.trackName ?? null;
-      toast.message("Skipped rated track", {
-        id: "wam-auto-skip",
-        description: name ?? undefined,
-        duration: 2_500,
-      });
-      onNextTrack();
-    },
+    playback: playback
+      ? {
+          contextUri: playback.contextUri,
+          durationMs: playback.durationMs,
+          progressMsAtSync: playback.progressMsAtSync,
+          syncedAt: playback.syncedAt,
+        }
+      : null,
+    // Silent on purpose: skipping should go unnoticed.
+    onSkip: () => onNextTrack(),
     onSuspended: () => {
       toast.message("Auto-skip paused", {
         id: "wam-auto-skip",
@@ -727,6 +729,11 @@ export function Player() {
       });
     },
   });
+
+  const onUserNextTrack = useCallback(() => {
+    markWamNext();
+    onNextTrack();
+  }, [markWamNext, onNextTrack]);
 
   const onPreviousTrack = useCallback(() => {
     markManualPrevious();
@@ -949,7 +956,7 @@ export function Player() {
               type="button"
               aria-label="Next"
               className="flex size-9 items-center justify-center rounded-full text-white/70 active:bg-white/10 active:text-white"
-              onClick={onNextTrack}
+              onClick={onUserNextTrack}
             >
               <SkipForward className="size-4" />
             </button>
@@ -1046,7 +1053,7 @@ export function Player() {
               type="button"
               aria-label="Next"
               className="rounded-full p-2 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-              onClick={onNextTrack}
+              onClick={onUserNextTrack}
             >
               <SkipForward className="size-4" />
             </button>

@@ -912,6 +912,25 @@ export async function play(spotifyUri: string): Promise<void> {
   );
 }
 
+/**
+ * Replace whatever is playing on the active device with a uris list (no context).
+ * Used by auto-skip to hand Spotify a queue without rated tracks.
+ */
+export async function playUrisOnActiveDevice(uris: string[]): Promise<void> {
+  if (uris.length === 0) return;
+  await withPlaybackToken(async (token) => {
+    await playerCommandRequest("play", "https://api.spotify.com/v1/me/player/play", {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ uris }),
+      cache: "no-store",
+    });
+  });
+}
+
 export function peekSdkQueuedTrack(
   direction: "next" | "previous",
   index = 0,
