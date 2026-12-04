@@ -7,16 +7,20 @@
 
 export type AutoSkipSettings = {
   enabled: boolean;
-  /** Only skip when the rating has both tempo and intensity set. */
-  requireTempoIntensity: boolean;
+  /** Only skip when the rating has tempo set. */
+  requireTempo: boolean;
+  /** Only skip when the rating has intensity set. */
+  requireIntensity: boolean;
   /** Only skip when the rating has at least one genre tag. */
   requireGenre: boolean;
 };
 
 /** Compact per-track rating facts used to decide a skip. */
 export type RatedTrackFacts = {
-  /** Tempo and intensity are both set. */
-  ti: boolean;
+  /** Tempo is set. */
+  t: boolean;
+  /** Intensity is set. */
+  i: boolean;
   /** At least one genre tag. */
   g: boolean;
 };
@@ -25,7 +29,8 @@ export type RatedTrackIndex = Record<string, RatedTrackFacts>;
 
 export const DEFAULT_AUTO_SKIP_SETTINGS: AutoSkipSettings = {
   enabled: false,
-  requireTempoIntensity: false,
+  requireTempo: false,
+  requireIntensity: false,
   requireGenre: false,
 };
 
@@ -40,7 +45,8 @@ export function shouldAutoSkipTrack(
   settings: AutoSkipSettings,
 ): boolean {
   if (!settings.enabled || !facts) return false;
-  if (settings.requireTempoIntensity && !facts.ti) return false;
+  if (settings.requireTempo && !facts.t) return false;
+  if (settings.requireIntensity && !facts.i) return false;
   if (settings.requireGenre && !facts.g) return false;
   return true;
 }
@@ -48,9 +54,12 @@ export function shouldAutoSkipTrack(
 export function parseAutoSkipSettings(raw: unknown): AutoSkipSettings {
   if (!raw || typeof raw !== "object") return { ...DEFAULT_AUTO_SKIP_SETTINGS };
   const o = raw as Record<string, unknown>;
+  // Migrate the earlier combined setting.
+  const legacyTi = o.requireTempoIntensity === true;
   return {
     enabled: o.enabled === true,
-    requireTempoIntensity: o.requireTempoIntensity === true,
+    requireTempo: o.requireTempo === true || legacyTi,
+    requireIntensity: o.requireIntensity === true || legacyTi,
     requireGenre: o.requireGenre === true,
   };
 }
@@ -85,7 +94,8 @@ export function ratedTrackFactsFromRow(row: {
 }): RatedTrackFacts {
   const isScale = (v: unknown) => typeof v === "number" && v >= 1 && v <= 10;
   return {
-    ti: isScale(row.tempo) && isScale(row.intensity),
+    t: isScale(row.tempo),
+    i: isScale(row.intensity),
     g: Array.isArray(row.rating_genres) && row.rating_genres.length > 0,
   };
 }
@@ -94,7 +104,8 @@ export function ratedTrackFactsFromRow(row: {
 export function describeAutoSkip(settings: AutoSkipSettings): string {
   if (!settings.enabled) return "Auto-skip off";
   const parts: string[] = [];
-  if (settings.requireTempoIntensity) parts.push("tempo/intensity");
+  if (settings.requireTempo) parts.push("tempo");
+  if (settings.requireIntensity) parts.push("intensity");
   if (settings.requireGenre) parts.push("genre");
   if (parts.length === 0) return "Skipping all rated tracks";
   return `Skipping rated tracks with ${parts.join(" + ")}`;

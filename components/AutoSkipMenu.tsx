@@ -84,15 +84,27 @@ export function AutoSkipMenu({
         </DropdownMenuLabel>
         <DropdownMenuCheckboxItem
           className={itemClass}
-          checked={settings.requireTempoIntensity}
+          checked={settings.requireTempo}
           disabled={!on}
           onSelect={(e) => e.preventDefault()}
-          onCheckedChange={(v) => onChange({ requireTempoIntensity: v === true })}
+          onCheckedChange={(v) => onChange({ requireTempo: v === true })}
         >
-          <span aria-hidden className="w-7 text-white/50">
-            ♩⚡
+          <span aria-hidden className="w-5 text-white/50">
+            ♩
           </span>
-          Tempo &amp; intensity
+          Tempo
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          className={itemClass}
+          checked={settings.requireIntensity}
+          disabled={!on}
+          onSelect={(e) => e.preventDefault()}
+          onCheckedChange={(v) => onChange({ requireIntensity: v === true })}
+        >
+          <span aria-hidden className="w-5 text-white/50">
+            ⚡
+          </span>
+          Intensity
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
           className={itemClass}
@@ -101,7 +113,7 @@ export function AutoSkipMenu({
           onSelect={(e) => e.preventDefault()}
           onCheckedChange={(v) => onChange({ requireGenre: v === true })}
         >
-          <span aria-hidden className="w-7 text-white/50">
+          <span aria-hidden className="w-5 text-white/50">
             #
           </span>
           Genre
