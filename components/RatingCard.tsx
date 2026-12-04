@@ -72,7 +72,10 @@ export function RatingCard({
   const genreShown = genres.slice(0, 3);
   const genreExtra = genres.length - genreShown.length;
   const momentShown = moments.slice(0, 2);
-  const momentExtra = moments.length - momentShown.length;
+  const notFor = rating.excluded_moments ?? [];
+  const notForShown = notFor.slice(0, 2);
+  const momentExtra =
+    moments.length - momentShown.length + (notFor.length - notForShown.length);
 
   return (
     <div
@@ -153,11 +156,21 @@ export function RatingCard({
             </div>
           ) : null}
 
-          {momentShown.length ? (
+          {momentShown.length || notForShown.length ? (
             <div className="flex flex-wrap items-center gap-1">
               {momentShown.map((m) => (
                 <Badge key={m.id} variant="outline" className="border-white/20 bg-transparent text-xs font-normal text-white/85 hover:bg-white/10">
                   {m.name}
+                </Badge>
+              ))}
+              {notForShown.map((m) => (
+                <Badge
+                  key={`not-${m.id}`}
+                  variant="outline"
+                  title={`Not for ${m.name}`}
+                  className="border-rose-400/50 bg-rose-500/10 text-xs font-normal text-rose-300"
+                >
+                  ⊘ <span className="line-through decoration-rose-300/60">{m.name}</span>
                 </Badge>
               ))}
               {momentExtra > 0 ? (

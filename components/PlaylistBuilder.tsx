@@ -442,11 +442,16 @@ export function PlaylistBuilder({
 
         <CollapsibleSection
           title="Moments"
-          activeCount={value.filter_moments.length}
-          summary={listSummary(value.filter_moments)}
+          activeCount={value.filter_moments.length + value.filter_excluded_moments.length}
+          summary={listSummary([
+            ...value.filter_moments,
+            ...value.filter_excluded_moments.map((n) => `not ${n}`),
+          ])}
         >
           <p className="text-xs leading-relaxed text-white/55">
-            If none are selected, any moments match.
+            Tap once: <span className="text-white">must fit</span> the moment. Tap again:{" "}
+            <span className="text-rose-300">⊘ drop tracks marked &ldquo;not for&rdquo;</span> it
+            (everything else stays). Tap again to clear.
           </p>
           {MOMENT_GROUPS.map(({ key, label }) => {
             const tags = momentTags.filter((t) => t.subcategory === key);
@@ -458,6 +463,7 @@ export function PlaylistBuilder({
                 <div className="flex flex-wrap gap-1.5">
                   {tags.map((t) => {
                     const on = value.filter_moments.includes(t.name);
+                    const not = value.filter_excluded_moments.includes(t.name);
                     return (
                       <Badge
                         key={t.id}
@@ -465,23 +471,46 @@ export function PlaylistBuilder({
                         variant="outline"
                         className={cn(
                           "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-200 hover:scale-[1.02]",
-                          on
-                            ? "border-transparent bg-white/90 text-black hover:bg-white"
-                            : "border-white/20 bg-white/5 text-white/85 hover:border-white/30 hover:bg-white/10",
+                          not
+                            ? "border-rose-400/70 bg-rose-500/20 text-rose-200 hover:bg-rose-500/25"
+                            : on
+                              ? "border-transparent bg-white/90 text-black hover:bg-white"
+                              : "border-white/20 bg-white/5 text-white/85 hover:border-white/30 hover:bg-white/10",
                           disabled && "pointer-events-none opacity-50",
                         )}
                       >
                         <button
                           type="button"
                           disabled={disabled}
-                          onClick={() =>
-                            onChange({
-                              ...value,
-                              filter_moments: toggleString(value.filter_moments, t.name),
-                            })
-                          }
+                          onClick={() => {
+                            if (!on && !not) {
+                              onChange({
+                                ...value,
+                                filter_moments: [...value.filter_moments, t.name],
+                              });
+                            } else if (on) {
+                              onChange({
+                                ...value,
+                                filter_moments: value.filter_moments.filter((n) => n !== t.name),
+                                filter_excluded_moments: [
+                                  ...value.filter_excluded_moments,
+                                  t.name,
+                                ],
+                              });
+                            } else {
+                              onChange({
+                                ...value,
+                                filter_excluded_moments: value.filter_excluded_moments.filter(
+                                  (n) => n !== t.name,
+                                ),
+                              });
+                            }
+                          }}
                         >
-                          {t.name}
+                          {not ? <span className="mr-1 font-bold">⊘</span> : null}
+                          <span className={cn(not && "line-through decoration-rose-300/70")}>
+                            {t.name}
+                          </span>
                         </button>
                       </Badge>
                     );

@@ -99,6 +99,16 @@ export function PlaylistFilterChips({
     });
   }
 
+  if (playlist.filter_excluded_moments?.length) {
+    chips.push({
+      key: "excluded-moments",
+      label:
+        playlist.filter_excluded_moments.length === 1
+          ? `⊘ ${playlist.filter_excluded_moments[0]!}`
+          : `⊘ ${playlist.filter_excluded_moments.length} moments`,
+    });
+  }
+
   chips.push({
     key: "score",
     label:

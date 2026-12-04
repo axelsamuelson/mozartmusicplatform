@@ -9,6 +9,8 @@ export async function replaceRatingTags(
   ratingId: string,
   genreIds: number[],
   momentIds: number[],
+  /** "Not for" moments. Undefined = keep the existing ones (e.g. Live ratings). */
+  excludedMomentIds?: number[],
 ): Promise<{ error: string | null }> {
   const [{ data: prevGenres }, { data: prevMoments }] = await Promise.all([
     supabase
@@ -17,7 +19,7 @@ export async function replaceRatingTags(
       .eq("rating_id", ratingId),
     supabase
       .from("rating_moments")
-      .select("moment_tag_id")
+      .select("moment_tag_id, excluded")
       .eq("rating_id", ratingId),
   ]);
 
@@ -28,7 +30,26 @@ export async function replaceRatingTags(
   const previousMomentRows = (prevMoments ?? []).map((r) => ({
     rating_id: ratingId,
     moment_tag_id: r.moment_tag_id as number,
+    excluded: r.excluded === true,
   }));
+
+  const positive = new Set(momentIds);
+  const excluded = (
+    excludedMomentIds ??
+    previousMomentRows.filter((r) => r.excluded).map((r) => r.moment_tag_id)
+  ).filter((id) => !positive.has(id));
+  const momentRows = [
+    ...[...positive].map((moment_tag_id) => ({
+      rating_id: ratingId,
+      moment_tag_id,
+      excluded: false,
+    })),
+    ...[...new Set(excluded)].map((moment_tag_id) => ({
+      rating_id: ratingId,
+      moment_tag_id,
+      excluded: true,
+    })),
+  ];
 
   const [{ error: delG }, { error: delMom }] = await Promise.all([
     supabase.from("rating_genres").delete().eq("rating_id", ratingId),
@@ -56,13 +77,8 @@ export async function replaceRatingTags(
         return { error: error.message };
       }
     }
-    if (momentIds.length) {
-      const { error } = await supabase.from("rating_moments").insert(
-        momentIds.map((moment_tag_id) => ({
-          rating_id: ratingId,
-          moment_tag_id,
-        })),
-      );
+    if (momentRows.length) {
+      const { error } = await supabase.from("rating_moments").insert(momentRows);
       if (error) {
         await restorePrevious();
         return { error: error.message };

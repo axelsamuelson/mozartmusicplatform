@@ -42,6 +42,7 @@ function stateFromRating(r: RatingDetail | null) {
     tempo: r?.tempo ?? null,
     intensity: r?.intensity ?? null,
     momentIds: r?.moments.map((m) => m.id) ?? [],
+    excludedMomentIds: r?.excluded_moments?.map((m) => m.id) ?? [],
   };
 }
 
@@ -85,6 +86,7 @@ export function NowPlayingRatingDialog({
   const [tempo, setTempo] = useState<number | null>(null);
   const [intensity, setIntensity] = useState<number | null>(null);
   const [momentIds, setMomentIds] = useState<number[]>([]);
+  const [excludedMomentIds, setExcludedMomentIds] = useState<number[]>([]);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -142,6 +144,7 @@ export function NowPlayingRatingDialog({
             setTempo(s.tempo);
             setIntensity(s.intensity);
             setMomentIds(s.momentIds);
+            setExcludedMomentIds(s.excludedMomentIds);
           }
         }
       } catch (e) {
@@ -185,6 +188,7 @@ export function NowPlayingRatingDialog({
       genres: genreTags.filter((g) => genreIds.includes(g.id)),
       mood: rating?.mood ?? null,
       moments: momentTags.filter((m) => momentIds.includes(m.id)),
+      excluded_moments: momentTags.filter((m) => excludedMomentIds.includes(m.id)),
       item: rating?.item ?? null,
     };
     setSaving(true);
@@ -204,6 +208,7 @@ export function NowPlayingRatingDialog({
             intensity,
             genre_ids: genreIds,
             moment_ids: momentIds,
+            excluded_moment_ids: excludedMomentIds,
             item: {
               type: itemType,
               name: title,
@@ -385,6 +390,11 @@ export function NowPlayingRatingDialog({
                       onMomentsChange={(ids) => {
                         dirtyRef.current = true;
                         setMomentIds(ids);
+                      }}
+                      excludedMomentIds={excludedMomentIds}
+                      onExcludedMomentsChange={(ids) => {
+                        dirtyRef.current = true;
+                        setExcludedMomentIds(ids);
                       }}
                       tempo={tempo}
                       intensity={intensity}

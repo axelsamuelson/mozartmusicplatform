@@ -10,6 +10,8 @@ export interface WamPlaylistFilters {
   /** @deprecated Legacy mood levels — used only when no tempo/intensity filters are set. */
   filter_mood_levels: number[] | null;
   filter_moments: string[] | null;
+  /** Drop tracks marked "not for" any of these moments. */
+  filter_excluded_moments?: string[] | null;
   filter_min_score: number;
   /** Null/undefined = no upper limit. */
   filter_max_score?: number | null;
@@ -38,6 +40,10 @@ export function ratingMatchesPlaylistFilters(
   const momentNames = r.moments.map((m) => m.name);
   if (f.filter_moments?.length) {
     if (!momentNames.some((n) => f.filter_moments!.includes(n))) return false;
+  }
+  if (f.filter_excluded_moments?.length) {
+    const notFor = (r.excluded_moments ?? []).map((m) => m.name);
+    if (notFor.some((n) => f.filter_excluded_moments!.includes(n))) return false;
   }
 
   const hasVibes = Boolean(f.filter_vibes?.length);

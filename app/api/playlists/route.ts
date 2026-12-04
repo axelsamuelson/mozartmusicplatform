@@ -24,6 +24,7 @@ type CreateBody = {
   description?: string | null;
   filter_genres?: string[];
   filter_moments?: string[];
+  filter_excluded_moments?: string[];
   filter_min_score?: number;
   filter_max_score?: number | null;
   filter_vibes?: string[];

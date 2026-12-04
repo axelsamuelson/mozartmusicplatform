@@ -157,3 +157,24 @@ describe("ratingMatchesPlaylistFilters score range", () => {
     assert.equal(ratingMatchesPlaylistFilters(rating({ score: 99 }), { ...f, filter_max_score: null }), true);
   });
 });
+
+describe("ratingMatchesPlaylistFilters not-for moments", () => {
+  it("drops tracks marked not-for an excluded moment, keeps the rest", () => {
+    const f: WamPlaylistFilters = {
+      ...baseFilters,
+      filter_genres: null,
+      filter_excluded_moments: ["Party"],
+    };
+    const party = { id: 1, name: "Party", subcategory: "occasion" as const };
+    const gym = { id: 2, name: "Gym", subcategory: "activity" as const };
+    assert.equal(ratingMatchesPlaylistFilters(rating({ score: 80 }), f), true);
+    assert.equal(
+      ratingMatchesPlaylistFilters({ ...rating({ score: 80 }), excluded_moments: [party] }, f),
+      false,
+    );
+    assert.equal(
+      ratingMatchesPlaylistFilters({ ...rating({ score: 80 }), excluded_moments: [gym] }, f),
+      true,
+    );
+  });
+});

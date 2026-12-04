@@ -15,6 +15,9 @@ export function wamPlaylistFiltersFromRow(row: WamPlaylistRow): WamPlaylistFilte
     filter_genres: f.filter_genres.length ? f.filter_genres : null,
     filter_mood_levels: row.filter_mood_levels,
     filter_moments: f.filter_moments.length ? f.filter_moments : null,
+    filter_excluded_moments: f.filter_excluded_moments.length
+      ? f.filter_excluded_moments
+      : null,
     filter_min_score: f.filter_min_score,
     filter_max_score: f.filter_max_score,
     filter_vibes: f.filter_vibes.length ? f.filter_vibes : null,

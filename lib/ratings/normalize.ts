@@ -38,6 +38,7 @@ export const RATING_SELECT = `
   ),
   rating_moments (
     moment_tag_id,
+    excluded,
     moment_tags ( id, name, subcategory )
   )
 `;
@@ -67,6 +68,7 @@ export const RATING_SELECT_SLIM = `
     mood_tags ( id, level, name )
   ),
   rating_moments (
+    excluded,
     moment_tags ( id, name, subcategory )
   )
 `;
@@ -144,12 +146,15 @@ export function normalizeRating(row: Record<string, unknown>): RatingDetail {
   }
 
   const rmo = row.rating_moments as
-    | Array<{ moment_tags: MomentTagRow | null }>
+    | Array<{ moment_tags: MomentTagRow | null; excluded?: boolean | null }>
     | null
     | undefined;
-  const moments = (rmo ?? [])
-    .map((x) => x.moment_tags)
-    .filter((m): m is MomentTagRow => Boolean(m));
+  const moments: MomentTagRow[] = [];
+  const excluded_moments: MomentTagRow[] = [];
+  for (const x of rmo ?? []) {
+    if (!x.moment_tags) continue;
+    (x.excluded === true ? excluded_moments : moments).push(x.moment_tags);
+  }
 
   const tempoRaw = row.tempo;
   const intensityRaw = row.intensity;
@@ -174,6 +179,7 @@ export function normalizeRating(row: Record<string, unknown>): RatingDetail {
     genres,
     mood,
     moments,
+    excluded_moments,
     item: parseCachedItem(row),
   };
 }

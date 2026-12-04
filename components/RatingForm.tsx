@@ -45,6 +45,7 @@ function stateFromRating(r: RatingDetail | null) {
     tempo: r?.tempo ?? null,
     intensity: r?.intensity ?? null,
     momentIds: r?.moments.map((m) => m.id) ?? [],
+    excludedMomentIds: r?.excluded_moments?.map((m) => m.id) ?? [],
   };
 }
 
@@ -68,6 +69,7 @@ export function RatingForm({
   const [tempo, setTempo] = useState<number | null>(initial.tempo);
   const [intensity, setIntensity] = useState<number | null>(initial.intensity);
   const [momentIds, setMomentIds] = useState(initial.momentIds);
+  const [excludedMomentIds, setExcludedMomentIds] = useState(initial.excludedMomentIds);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const onScoreChangeRef = useRef(onScoreChange);
@@ -109,6 +111,7 @@ export function RatingForm({
             tempo,
             intensity,
             moment_ids: momentIds,
+            excluded_moment_ids: excludedMomentIds,
             ...(itemMeta
               ? {
                   item: {
@@ -194,6 +197,8 @@ export function RatingForm({
         selectedMomentIds={momentIds}
         onGenresChange={setGenreIds}
         onMomentsChange={setMomentIds}
+        excludedMomentIds={excludedMomentIds}
+        onExcludedMomentsChange={setExcludedMomentIds}
         tempo={tempo}
         intensity={intensity}
         onTempoIntensityChange={(t, i) => {

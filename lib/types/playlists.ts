@@ -15,6 +15,8 @@ export interface WamPlaylistRow {
   /** @deprecated Legacy mood level filter */
   filter_mood_levels: number[] | null;
   filter_moments: string[] | null;
+  /** Drop tracks marked "not for" any of these moments. */
+  filter_excluded_moments: string[] | null;
   filter_min_score: number;
   /** Null = no upper limit. */
   filter_max_score: number | null;

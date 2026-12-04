@@ -240,6 +240,7 @@ type PostBody = {
   /** @deprecated */
   mood_tag_id?: number;
   moment_ids?: number[];
+  excluded_moment_ids?: number[];
   /** Optional metadata so we can upsert cached_items without a prior item open. */
   item?: {
     type?: string;
@@ -295,6 +296,10 @@ export async function POST(request: NextRequest) {
   const moment_ids = Array.isArray(body.moment_ids)
     ? body.moment_ids.filter((id): id is number => Number.isInteger(id))
     : [];
+  // Omitted = leave existing "not for" moments untouched.
+  const excluded_moment_ids = Array.isArray(body.excluded_moment_ids)
+    ? body.excluded_moment_ids.filter((id): id is number => Number.isInteger(id))
+    : undefined;
   const comment =
     typeof body.comment === "string" ? body.comment : body.comment ?? null;
 
@@ -406,6 +411,7 @@ export async function POST(request: NextRequest) {
     ratingId,
     genre_ids,
     moment_ids,
+    excluded_moment_ids,
   );
   if (tagReplace.error) {
     return NextResponse.json({ error: tagReplace.error }, { status: 500 });

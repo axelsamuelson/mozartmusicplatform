@@ -9,7 +9,7 @@ type InsertCall = { table: string; rows: unknown[] };
 
 function mockSupabase(config: {
   prevGenres?: { genre_tag_id: number }[];
-  prevMoments?: { moment_tag_id: number }[];
+  prevMoments?: { moment_tag_id: number; excluded?: boolean }[];
   genreInsertError?: string;
   momentInsertError?: string;
   deleteGenreError?: string;
@@ -109,7 +109,38 @@ describe("replaceRatingTags", () => {
     const momentInserts = inserts.filter((c) => c.table === "rating_moments");
     assert.equal(momentInserts.length, 2);
     assert.deepEqual(momentInserts[1]?.rows, [
-      { rating_id: "rating-1", moment_tag_id: 5 },
+      { rating_id: "rating-1", moment_tag_id: 5, excluded: false },
+    ]);
+  });
+
+  it("keeps existing not-for moments when excluded ids are omitted", async () => {
+    const { supabase, inserts } = mockSupabase({
+      prevGenres: [],
+      prevMoments: [
+        { moment_tag_id: 5, excluded: false },
+        { moment_tag_id: 9, excluded: true },
+      ],
+    });
+
+    const result = await replaceRatingTags(supabase, "rating-1", [], [7]);
+
+    assert.equal(result.error, null);
+    const momentInserts = inserts.filter((c) => c.table === "rating_moments");
+    assert.deepEqual(momentInserts[0]?.rows, [
+      { rating_id: "rating-1", moment_tag_id: 7, excluded: false },
+      { rating_id: "rating-1", moment_tag_id: 9, excluded: true },
+    ]);
+  });
+
+  it("writes explicit not-for moments and drops overlaps with positive ones", async () => {
+    const { supabase, inserts } = mockSupabase({ prevGenres: [], prevMoments: [] });
+
+    await replaceRatingTags(supabase, "rating-1", [], [3], [3, 4]);
+
+    const momentInserts = inserts.filter((c) => c.table === "rating_moments");
+    assert.deepEqual(momentInserts[0]?.rows, [
+      { rating_id: "rating-1", moment_tag_id: 3, excluded: false },
+      { rating_id: "rating-1", moment_tag_id: 4, excluded: true },
     ]);
   });
 

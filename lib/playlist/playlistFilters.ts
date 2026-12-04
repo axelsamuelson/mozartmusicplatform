@@ -4,6 +4,7 @@ import type { PlaylistSortOrder, WamPlaylistRow } from "@/lib/types/playlists";
 export type PlaylistFiltersState = {
   filter_genres: string[];
   filter_moments: string[];
+  filter_excluded_moments: string[];
   filter_min_score: number;
   filter_max_score: number | null;
   filter_vibes: string[];
@@ -19,6 +20,7 @@ export function emptyPlaylistFilters(): PlaylistFiltersState {
   return {
     filter_genres: [],
     filter_moments: [],
+    filter_excluded_moments: [],
     filter_min_score: 0,
     filter_max_score: null,
     filter_vibes: [],
@@ -35,6 +37,7 @@ export function filtersFromPlaylistRow(row: WamPlaylistRow): PlaylistFiltersStat
   return {
     filter_genres: row.filter_genres ?? [],
     filter_moments: row.filter_moments ?? [],
+    filter_excluded_moments: row.filter_excluded_moments ?? [],
     filter_min_score: row.filter_min_score,
     filter_max_score: row.filter_max_score ?? null,
     filter_vibes: row.filter_vibes ?? [],
@@ -64,6 +67,7 @@ function clampYear(n: unknown): number | null {
 export function parsePlaylistFiltersInput(body: {
   filter_genres?: unknown;
   filter_moments?: unknown;
+  filter_excluded_moments?: unknown;
   filter_min_score?: unknown;
   filter_max_score?: unknown;
   filter_vibes?: unknown;
@@ -84,6 +88,9 @@ export function parsePlaylistFiltersInput(body: {
       : [],
     filter_moments: Array.isArray(body.filter_moments)
       ? body.filter_moments.filter((x): x is string => typeof x === "string")
+      : [],
+    filter_excluded_moments: Array.isArray(body.filter_excluded_moments)
+      ? body.filter_excluded_moments.filter((x): x is string => typeof x === "string")
       : [],
     filter_min_score:
       typeof body.filter_min_score === "number" &&
@@ -112,6 +119,9 @@ export function playlistFiltersToDbColumns(
   return {
     filter_genres: filters.filter_genres.length ? filters.filter_genres : null,
     filter_moments: filters.filter_moments.length ? filters.filter_moments : null,
+    filter_excluded_moments: filters.filter_excluded_moments.length
+      ? filters.filter_excluded_moments
+      : null,
     filter_min_score: filters.filter_min_score,
     filter_max_score: filters.filter_max_score,
     filter_vibes: filters.filter_vibes.length ? filters.filter_vibes : null,
@@ -131,6 +141,7 @@ export function parsePlaylistPatchBody(body: {
   sort_order?: unknown;
   filter_genres?: unknown;
   filter_moments?: unknown;
+  filter_excluded_moments?: unknown;
   filter_min_score?: unknown;
   filter_max_score?: unknown;
   filter_vibes?: unknown;
@@ -169,6 +180,7 @@ export function parsePlaylistPatchBody(body: {
   const hasFilterField =
     body.filter_genres !== undefined ||
     body.filter_moments !== undefined ||
+    body.filter_excluded_moments !== undefined ||
     body.filter_min_score !== undefined ||
     body.filter_max_score !== undefined ||
     body.filter_vibes !== undefined ||

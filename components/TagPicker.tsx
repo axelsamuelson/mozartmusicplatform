@@ -45,6 +45,9 @@ export interface TagPickerProps {
   selectedMomentIds: number[];
   onGenresChange: (ids: number[]) => void;
   onMomentsChange: (ids: number[]) => void;
+  /** "Not for" moments. When provided, moment chips cycle off → on → not → off. */
+  excludedMomentIds?: number[];
+  onExcludedMomentsChange?: (ids: number[]) => void;
   tempo: number | null;
   intensity: number | null;
   onTempoIntensityChange: (tempo: number | null, intensity: number | null) => void;
@@ -199,6 +202,8 @@ export function TagPicker({
   selectedMomentIds,
   onGenresChange,
   onMomentsChange,
+  excludedMomentIds,
+  onExcludedMomentsChange,
   tempo,
   intensity,
   onTempoIntensityChange,
@@ -263,8 +268,29 @@ export function TagPicker({
     return pins.moment.map((id) => byId.get(id)).filter((t): t is MomentTagRow => !!t);
   }, [momentTags, pins.moment]);
 
+  const triState = Boolean(excludedMomentIds && onExcludedMomentsChange);
+  const excludedIds = excludedMomentIds ?? [];
+
+  const cycleMoment = (id: number) => {
+    const on = selectedMomentIds.includes(id);
+    const not = excludedIds.includes(id);
+    if (!triState) {
+      onMomentsChange(toggleId(selectedMomentIds, id));
+      return;
+    }
+    if (!on && !not) {
+      onMomentsChange([...selectedMomentIds, id]);
+    } else if (on) {
+      onMomentsChange(selectedMomentIds.filter((x) => x !== id));
+      onExcludedMomentsChange!([...excludedIds, id]);
+    } else {
+      onExcludedMomentsChange!(excludedIds.filter((x) => x !== id));
+    }
+  };
+
   const momentChip = (t: MomentTagRow, suggested: boolean, pinned: boolean) => {
     const on = selectedMomentIds.includes(t.id);
+    const not = excludedIds.includes(t.id);
     return (
       <Badge
         key={t.id}
@@ -275,7 +301,9 @@ export function TagPicker({
           isDialog
             ? cn(
                 "border px-3 py-1 text-xs",
-                on
+                not
+                  ? "border-rose-400/70 bg-rose-500/15 text-rose-300 hover:bg-rose-500/20"
+                  : on
                   ? "border-wam bg-wam/10 text-wam hover:bg-wam/15"
                   : suggested
                     ? "border-wam/40 bg-wam/10 text-wam/70 hover:border-wam/50"
@@ -283,7 +311,9 @@ export function TagPicker({
               )
             : cn(
                 "border px-2.5 py-1 text-xs transition-all duration-200 hover:scale-[1.02]",
-                on
+                not
+                  ? "border-rose-400/70 bg-rose-500/20 text-rose-200 hover:bg-rose-500/25"
+                  : on
                   ? "border-transparent bg-white/90 text-black hover:bg-white"
                   : suggested
                     ? "border-wam/40 bg-wam/10 text-wam/80 hover:border-wam/50"
@@ -295,11 +325,16 @@ export function TagPicker({
         <PressButton
           disabled={disabled}
           pinned={pinned}
-          onToggle={() => onMomentsChange(toggleId(selectedMomentIds, t.id))}
+          onToggle={() => cycleMoment(t.id)}
           onLongPress={() => pinToggle("moment", t.id, t.name)}
         >
-          {t.name}
-          {suggested && !on ? (
+          {not ? (
+            <span aria-label="Not for" className="font-bold">
+              ⊘
+            </span>
+          ) : null}
+          <span className={cn(not && "line-through decoration-rose-300/70")}>{t.name}</span>
+          {suggested && !on && !not ? (
             <span className="rounded-full border border-wam/40 bg-wam/10 px-1 py-px text-[10px] font-normal uppercase tracking-wide text-wam/70">
               Suggested
             </span>
@@ -315,7 +350,8 @@ export function TagPicker({
   }, [otherGenres, selectedGenreIds]);
 
   const visibleOtherGenres = genresExpanded ? otherGenres : selectedOtherGenres;
-  const showMoments = momentsExpanded || selectedMomentIds.length > 0;
+  const showMoments =
+    momentsExpanded || selectedMomentIds.length > 0 || (excludedMomentIds?.length ?? 0) > 0;
 
   return (
     <div className={cn("flex flex-col", isDialog ? "gap-6" : "gap-5 md:gap-8", className)}>
@@ -458,7 +494,7 @@ export function TagPicker({
               <h3 className={isDialog ? "text-sm text-white/60" : sectionHeading}>
                 Moment
               </h3>
-              {selectedMomentIds.length === 0 ? (
+              {selectedMomentIds.length === 0 && (excludedMomentIds?.length ?? 0) === 0 ? (
                 <ExpandToggle
                   open
                   onToggle={() => setMomentsExpanded(false)}
@@ -468,7 +504,12 @@ export function TagPicker({
                 />
               ) : null}
             </div>
-            {!isDialog ? (
+            {triState ? (
+              <p className="text-[11px] leading-relaxed text-white/45">
+                Tap: <span className="text-wam">fits</span> → tap again:{" "}
+                <span className="text-rose-300">⊘ not for</span> → tap again: clear
+              </p>
+            ) : !isDialog ? (
               <p className="hidden text-xs leading-relaxed text-white/55 md:block">
                 Place, occasion, and activity — pick any that apply (optional).
               </p>

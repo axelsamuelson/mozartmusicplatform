@@ -81,6 +81,13 @@ export function summarizePlaylistFilters(row: WamPlaylistRow): string {
         : `${row.filter_moments.length} moments`,
     );
   }
+  if (row.filter_excluded_moments?.length) {
+    parts.push(
+      row.filter_excluded_moments.length <= 2
+        ? `not ${row.filter_excluded_moments.join(", not ")}`
+        : `not ${row.filter_excluded_moments.length} moments`,
+    );
+  }
   parts.push(
     row.filter_max_score != null
       ? `Score ${row.filter_min_score}–${row.filter_max_score}`

@@ -47,6 +47,8 @@ export interface RatingDetail {
   /** @deprecated Legacy mood tag — use tempo/intensity for new ratings. */
   mood: MoodTagRow | null;
   moments: MomentTagRow[];
+  /** Moments marked "not for" (e.g. not party). */
+  excluded_moments?: MomentTagRow[];
   item: CachedItemSummary | null;
 }
 

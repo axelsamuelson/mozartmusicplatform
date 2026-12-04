@@ -91,6 +91,9 @@ export default function PlaylistsPage() {
         name: playlistName,
         filter_genres: filters.filter_genres.length ? filters.filter_genres : undefined,
         filter_moments: filters.filter_moments.length ? filters.filter_moments : undefined,
+        filter_excluded_moments: filters.filter_excluded_moments.length
+          ? filters.filter_excluded_moments
+          : undefined,
         filter_vibes: filters.filter_vibes.length ? filters.filter_vibes : undefined,
         filter_tempo_min: filters.filter_tempo_min,
         filter_tempo_max: filters.filter_tempo_max,
