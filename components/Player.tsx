@@ -823,29 +823,28 @@ export function Player() {
           </div>
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center gap-0.5 pr-1">
-            <div className="flex min-w-0 items-center gap-1.5">
-              {trackHref ? (
-                <Link
-                  href={trackHref}
-                  className="min-w-0 truncate text-[13px] font-medium leading-tight text-white hover:underline"
-                >
-                  {trackTitle}
-                </Link>
-              ) : (
-                <p className="min-w-0 truncate text-[13px] font-medium leading-tight text-white">
-                  {hasAnyTrack ? trackTitle : "Nothing playing"}
-                </p>
-              )}
+            {trackHref ? (
+              <Link
+                href={trackHref}
+                className="truncate text-[13px] font-medium leading-tight text-white hover:underline"
+              >
+                {trackTitle}
+              </Link>
+            ) : (
+              <p className="truncate text-[13px] font-medium leading-tight text-white">
+                {hasAnyTrack ? trackTitle : "Nothing playing"}
+              </p>
+            )}
+            <div className="flex min-w-0 items-center gap-1 truncate text-[11px] leading-tight text-white/50">
               {canShowRate && currentTrackRating ? (
                 <NowPlayingTempoIntensity
                   variant="compact"
                   tempo={currentTrackRating.tempo}
                   intensity={currentTrackRating.intensity}
                   onClick={() => setRateDialogOpen(true)}
+                  className="mr-0.5"
                 />
               ) : null}
-            </div>
-            <div className="flex min-w-0 items-baseline gap-1 truncate text-[11px] leading-tight text-white/50">
               {artistHref ? (
                 <Link
                   href={artistHref}
