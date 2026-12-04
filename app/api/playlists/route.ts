@@ -100,27 +100,10 @@ export async function POST(request: NextRequest) {
     const sort_order =
       parsePlaylistSortOrder(body.sort_order) ?? "recently_rated";
 
+    // Don't pre-check session.provider_token / provider_refresh_token: Supabase
+    // drops them from refreshed sessions. requireProviderAccessToken falls back
+    // to the refresh token persisted in user_metadata.
     console.log("Step 2: getting provider token");
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    const hasProviderToken = Boolean(session?.provider_token);
-    const hasProviderRefresh = Boolean(session?.provider_refresh_token);
-    console.log("Step 2: session", {
-      hasSession: Boolean(session),
-      hasProviderToken,
-      hasProviderRefresh,
-    });
-
-    if (!hasProviderToken && !hasProviderRefresh) {
-      console.log("Step 2: missing provider_token and provider_refresh_token");
-      return NextResponse.json(
-        { error: SPOTIFY_SESSION_EXPIRED_MSG },
-        { status: 401 },
-      );
-    }
-
     let accessToken: string;
     try {
       accessToken = await requireProviderAccessToken(supabase);
