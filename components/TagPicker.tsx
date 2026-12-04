@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Pin } from "lucide-react";
+import { toast } from "sonner";
 
 import { TempoIntensitySlider } from "@/components/TempoIntensitySlider";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +17,13 @@ import {
   peekTopGenreIds,
 } from "@/lib/ratings/topGenresCache";
 import { WAM_RATINGS_MUTATED } from "@/lib/wamRatingEvents";
+import {
+  loadPinnedTags,
+  togglePinnedTag,
+  usePinnedTags,
+  type PinKind,
+} from "@/lib/ratings/pinnedTags";
+import { useLongPress } from "@/lib/useLongPress";
 import type {
   GenreTagRow,
   MomentSubcategory,
@@ -50,10 +59,60 @@ function toggleId(ids: number[], id: number): number[] {
   return [...ids, id];
 }
 
+function pinToggle(kind: PinKind, id: number, name: string) {
+  void togglePinnedTag(kind, id)
+    .then((pinned) =>
+      toast.success(pinned ? `Pinned “${name}”` : `Unpinned “${name}”`, {
+        id: "wam-pin-tag",
+        duration: 1_800,
+      }),
+    )
+    .catch(() => toast.error("Could not update pin", { id: "wam-pin-tag" }));
+}
+
+/** Chip button: tap toggles selection, long-press (or right-click) pins. */
+function PressButton({
+  disabled,
+  pinned,
+  onToggle,
+  onLongPress,
+  className,
+  children,
+}: {
+  disabled?: boolean;
+  pinned: boolean;
+  onToggle: () => void;
+  onLongPress: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  const { handlers, wasLongPress } = useLongPress(onLongPress);
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      {...handlers}
+      onClick={() => {
+        if (wasLongPress()) return;
+        onToggle();
+      }}
+      title={pinned ? "Hold to unpin" : "Hold to pin"}
+      className={cn(
+        "inline-flex touch-manipulation items-center gap-1 select-none [-webkit-touch-callout:none]",
+        className,
+      )}
+    >
+      {pinned ? <Pin aria-label="Pinned" className="size-3 shrink-0 fill-current opacity-70" /> : null}
+      {children}
+    </button>
+  );
+}
+
 function GenreChip({
   genre,
   selected,
   popular,
+  pinned = false,
   isDialog,
   disabled,
   onToggle,
@@ -61,6 +120,7 @@ function GenreChip({
   genre: GenreTagRow;
   selected: boolean;
   popular: boolean;
+  pinned?: boolean;
   isDialog: boolean;
   disabled?: boolean;
   onToggle: () => void;
@@ -95,9 +155,14 @@ function GenreChip({
         disabled && "pointer-events-none opacity-50",
       )}
     >
-      <button type="button" disabled={disabled} onClick={onToggle}>
+      <PressButton
+        disabled={disabled}
+        pinned={pinned}
+        onToggle={onToggle}
+        onLongPress={() => pinToggle("genre", genre.id, genre.name)}
+      >
         {genre.name}
-      </button>
+      </PressButton>
     </Badge>
   );
 }
@@ -147,6 +212,11 @@ export function TagPicker({
     () => peekTopGenreIds() ?? [],
   );
   const [genresExpanded, setGenresExpanded] = useState(false);
+  const pins = usePinnedTags();
+
+  useEffect(() => {
+    void loadPinnedTags();
+  }, []);
   const [momentsExpanded, setMomentsExpanded] = useState(false);
 
   useEffect(() => {
@@ -175,10 +245,69 @@ export function TagPicker({
     return getTopSuggestions(tempo, intensity);
   }, [tempo, intensity]);
 
-  const { top: popularGenres, rest: otherGenres } = useMemo(
-    () => sortGenreTagsByPopularity(genreTags, topGenreIds),
-    [genreTags, topGenreIds],
-  );
+  const pinnedGenres = useMemo(() => {
+    const byId = new Map(genreTags.map((g) => [g.id, g] as const));
+    return pins.genre.map((id) => byId.get(id)).filter((g): g is GenreTagRow => !!g);
+  }, [genreTags, pins.genre]);
+
+  const { top: popularGenres, rest: otherGenres } = useMemo(() => {
+    const pinnedIds = new Set(pins.genre);
+    return sortGenreTagsByPopularity(
+      genreTags.filter((g) => !pinnedIds.has(g.id)),
+      topGenreIds.filter((id) => !pinnedIds.has(id)),
+    );
+  }, [genreTags, topGenreIds, pins.genre]);
+
+  const pinnedMoments = useMemo(() => {
+    const byId = new Map(momentTags.map((t) => [t.id, t] as const));
+    return pins.moment.map((id) => byId.get(id)).filter((t): t is MomentTagRow => !!t);
+  }, [momentTags, pins.moment]);
+
+  const momentChip = (t: MomentTagRow, suggested: boolean, pinned: boolean) => {
+    const on = selectedMomentIds.includes(t.id);
+    return (
+      <Badge
+        key={t.id}
+        asChild
+        variant="outline"
+        className={cn(
+          "cursor-pointer rounded-full font-medium transition-colors",
+          isDialog
+            ? cn(
+                "border px-3 py-1 text-xs",
+                on
+                  ? "border-wam bg-wam/10 text-wam hover:bg-wam/15"
+                  : suggested
+                    ? "border-wam/40 bg-wam/10 text-wam/70 hover:border-wam/50"
+                    : "border-white/15 text-white/60 hover:border-white/30 hover:text-white",
+              )
+            : cn(
+                "border px-2.5 py-1 text-xs transition-all duration-200 hover:scale-[1.02]",
+                on
+                  ? "border-transparent bg-white/90 text-black hover:bg-white"
+                  : suggested
+                    ? "border-wam/40 bg-wam/10 text-wam/80 hover:border-wam/50"
+                    : "border-white/20 bg-white/5 text-white/85 hover:border-white/30 hover:bg-white/10",
+              ),
+          disabled && "pointer-events-none opacity-50",
+        )}
+      >
+        <PressButton
+          disabled={disabled}
+          pinned={pinned}
+          onToggle={() => onMomentsChange(toggleId(selectedMomentIds, t.id))}
+          onLongPress={() => pinToggle("moment", t.id, t.name)}
+        >
+          {t.name}
+          {suggested && !on ? (
+            <span className="rounded-full border border-wam/40 bg-wam/10 px-1 py-px text-[10px] font-normal uppercase tracking-wide text-wam/70">
+              Suggested
+            </span>
+          ) : null}
+        </PressButton>
+      </Badge>
+    );
+  };
 
   const selectedOtherGenres = useMemo(() => {
     const selected = new Set(selectedGenreIds);
@@ -209,6 +338,32 @@ export function TagPicker({
           </p>
         ) : null}
         <div className="flex flex-col gap-2.5 md:gap-3">
+          {pinnedGenres.length > 0 ? (
+            <div className="flex flex-col gap-1.5">
+              <p
+                className={cn(
+                  "font-medium uppercase tracking-wide text-violet-300/80",
+                  isDialog ? "text-[10px]" : "text-[11px]",
+                )}
+              >
+                Pinned
+              </p>
+              <div className={cn("flex flex-wrap", isDialog ? "gap-2" : "gap-1.5")}>
+                {pinnedGenres.map((g) => (
+                  <GenreChip
+                    key={g.id}
+                    genre={g}
+                    popular
+                    pinned
+                    selected={selectedGenreIds.includes(g.id)}
+                    isDialog={isDialog}
+                    disabled={disabled}
+                    onToggle={() => onGenresChange(toggleId(selectedGenreIds, g.id))}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
           {popularGenres.length > 0 ? (
             <div className="flex flex-col gap-1.5">
               <p
@@ -255,6 +410,12 @@ export function TagPicker({
             </div>
           ) : null}
 
+          {!isDialog && pinnedGenres.length === 0 ? (
+            <p className="hidden text-[11px] text-white/35 md:block">
+              Tip: hold a tag (or right-click) to pin it here.
+            </p>
+          ) : null}
+
           {otherGenres.length > 0 ? (
             <ExpandToggle
               open={genresExpanded}
@@ -268,6 +429,21 @@ export function TagPicker({
       </section>
 
       <section className="flex flex-col gap-3 md:gap-4">
+        {pinnedMoments.length > 0 ? (
+          <div className="flex flex-col gap-1.5">
+            <p
+              className={cn(
+                "font-medium uppercase tracking-wide text-wam/70",
+                isDialog ? "text-[10px]" : "text-[11px]",
+              )}
+            >
+              Pinned moments
+            </p>
+            <div className={cn("flex flex-wrap", isDialog ? "gap-2" : "gap-1.5")}>
+              {pinnedMoments.map((t) => momentChip(t, false, true))}
+            </div>
+          </div>
+        ) : null}
         {!showMoments ? (
           <ExpandToggle
             open={false}
@@ -298,8 +474,12 @@ export function TagPicker({
               </p>
             ) : null}
             {MOMENT_GROUPS.map(({ key, label }) => {
-              const tags = momentTags.filter((t) => t.subcategory === key);
+              const pinnedIds = new Set(pins.moment);
+              const tags = momentTags.filter(
+                (t) => t.subcategory === key && !pinnedIds.has(t.id),
+              );
               const sorted = sortMomentTagsWithSuggestions(tags, suggestions);
+              if (sorted.length === 0) return null;
               return (
                 <div key={key} className="flex flex-col gap-2">
                   <h4
@@ -313,53 +493,7 @@ export function TagPicker({
                     {label}
                   </h4>
                   <div className={cn("flex flex-wrap", isDialog ? "gap-2" : "gap-1.5")}>
-                    {sorted.map(({ tag: t, suggested }) => {
-                      const on = selectedMomentIds.includes(t.id);
-                      return (
-                        <Badge
-                          key={t.id}
-                          asChild
-                          variant="outline"
-                          className={cn(
-                            "cursor-pointer rounded-full font-medium transition-colors",
-                            isDialog
-                              ? cn(
-                                  "border px-3 py-1 text-xs",
-                                  on
-                                    ? "border-wam bg-wam/10 text-wam hover:bg-wam/15"
-                                    : suggested
-                                      ? "border-wam/40 bg-wam/10 text-wam/70 hover:border-wam/50"
-                                      : "border-white/15 text-white/60 hover:border-white/30 hover:text-white",
-                                )
-                              : cn(
-                                  "border px-2.5 py-1 text-xs transition-all duration-200 hover:scale-[1.02]",
-                                  on
-                                    ? "border-transparent bg-white/90 text-black hover:bg-white"
-                                    : suggested
-                                      ? "border-wam/40 bg-wam/10 text-wam/80 hover:border-wam/50"
-                                      : "border-white/20 bg-white/5 text-white/85 hover:border-white/30 hover:bg-white/10",
-                                ),
-                            disabled && "pointer-events-none opacity-50",
-                          )}
-                        >
-                          <button
-                            type="button"
-                            disabled={disabled}
-                            onClick={() =>
-                              onMomentsChange(toggleId(selectedMomentIds, t.id))
-                            }
-                            className="inline-flex items-center gap-1"
-                          >
-                            {t.name}
-                            {suggested && !on ? (
-                              <span className="rounded-full border border-wam/40 bg-wam/10 px-1 py-px text-[10px] font-normal uppercase tracking-wide text-wam/70">
-                                Suggested
-                              </span>
-                            ) : null}
-                          </button>
-                        </Badge>
-                      );
-                    })}
+                    {sorted.map(({ tag: t, suggested }) => momentChip(t, suggested, false))}
                   </div>
                 </div>
               );
