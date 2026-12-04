@@ -33,7 +33,8 @@ export function summarizePlaylistFilters(row: WamPlaylistRow): string {
         ? labels.join(", ")
         : `${row.filter_vibes.length} vibes`,
     );
-  } else {
+  }
+  {
     const tempo = formatRange(
       "Tempo",
       row.filter_tempo_min,

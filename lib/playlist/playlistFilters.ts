@@ -87,18 +87,10 @@ export function parsePlaylistFiltersInput(body: {
         ? Math.max(0, Math.min(100, Math.round(body.filter_min_score)))
         : 0,
     filter_vibes,
-    filter_tempo_min:
-      filter_vibes.length === 0 ? clampScale1to10(body.filter_tempo_min) : null,
-    filter_tempo_max:
-      filter_vibes.length === 0 ? clampScale1to10(body.filter_tempo_max) : null,
-    filter_intensity_min:
-      filter_vibes.length === 0
-        ? clampScale1to10(body.filter_intensity_min)
-        : null,
-    filter_intensity_max:
-      filter_vibes.length === 0
-        ? clampScale1to10(body.filter_intensity_max)
-        : null,
+    filter_tempo_min: clampScale1to10(body.filter_tempo_min),
+    filter_tempo_max: clampScale1to10(body.filter_tempo_max),
+    filter_intensity_min: clampScale1to10(body.filter_intensity_min),
+    filter_intensity_max: clampScale1to10(body.filter_intensity_max),
     filter_release_year_min: clampYear(body.filter_release_year_min),
     filter_release_year_max: clampYear(body.filter_release_year_max),
   };

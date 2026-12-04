@@ -122,3 +122,28 @@ describe("playlistNeedsResyncForRating", () => {
     );
   });
 });
+
+describe("ratingMatchesPlaylistFilters tempo/intensity", () => {
+  const f: WamPlaylistFilters = {
+    ...baseFilters,
+    filter_genres: null,
+    filter_tempo_min: 6,
+    filter_tempo_max: 10,
+    filter_intensity_min: null,
+    filter_intensity_max: 4,
+  };
+
+  it("matches custom tempo and intensity ranges", () => {
+    assert.equal(ratingMatchesPlaylistFilters(rating({ score: 80, tempo: 7, intensity: 3 }), f), true);
+    assert.equal(ratingMatchesPlaylistFilters(rating({ score: 80, tempo: 5, intensity: 3 }), f), false);
+    assert.equal(ratingMatchesPlaylistFilters(rating({ score: 80, tempo: 7, intensity: 5 }), f), false);
+    assert.equal(ratingMatchesPlaylistFilters(rating({ score: 80, tempo: null, intensity: 3 }), f), false);
+  });
+
+  it("combines vibes and ranges with AND", () => {
+    const withVibe: WamPlaylistFilters = { ...f, filter_vibes: ["light_upbeat"] };
+    // light_upbeat = tempo 5–10, intensity 1–4; range narrows tempo to 6+.
+    assert.equal(ratingMatchesPlaylistFilters(rating({ score: 80, tempo: 6, intensity: 2 }), withVibe), true);
+    assert.equal(ratingMatchesPlaylistFilters(rating({ score: 80, tempo: 5, intensity: 2 }), withVibe), false);
+  });
+});

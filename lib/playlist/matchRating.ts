@@ -40,16 +40,16 @@ export function ratingMatchesPlaylistFilters(
   const hasVibes = Boolean(f.filter_vibes?.length);
   const hasCustom = hasCustomTempoIntensityRange(f);
 
-  if (hasVibes) {
-    if (!ratingMatchesAnyVibePreset(r, f.filter_vibes!)) return false;
-  } else if (hasCustom) {
-    if (
-      !valueInRange(r.tempo, f.filter_tempo_min, f.filter_tempo_max) ||
-      !valueInRange(r.intensity, f.filter_intensity_min, f.filter_intensity_max)
-    ) {
-      return false;
-    }
-  } else if (f.filter_mood_levels?.length) {
+  // Vibes and custom tempo/intensity ranges combine (AND).
+  if (hasVibes && !ratingMatchesAnyVibePreset(r, f.filter_vibes!)) return false;
+  if (
+    hasCustom &&
+    (!valueInRange(r.tempo, f.filter_tempo_min, f.filter_tempo_max) ||
+      !valueInRange(r.intensity, f.filter_intensity_min, f.filter_intensity_max))
+  ) {
+    return false;
+  }
+  if (!hasVibes && !hasCustom && f.filter_mood_levels?.length) {
     if (!r.mood || !f.filter_mood_levels.includes(r.mood.level)) return false;
   }
 

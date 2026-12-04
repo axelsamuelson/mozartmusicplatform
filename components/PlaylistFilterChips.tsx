@@ -33,7 +33,8 @@ export function PlaylistFilterChips({
         className: preset?.pillClass,
       });
     }
-  } else if (
+  }
+  if (
     playlist.filter_tempo_min != null ||
     playlist.filter_tempo_max != null
   ) {
@@ -52,9 +53,8 @@ export function PlaylistFilterChips({
   }
 
   if (
-    !playlist.filter_vibes?.length &&
-    (playlist.filter_intensity_min != null ||
-      playlist.filter_intensity_max != null)
+    playlist.filter_intensity_min != null ||
+    playlist.filter_intensity_max != null
   ) {
     const min = playlist.filter_intensity_min;
     const max = playlist.filter_intensity_max;
