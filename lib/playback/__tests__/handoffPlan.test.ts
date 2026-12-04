@@ -1,15 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import type { AutoSkipSettings } from "../autoSkipRated";
+import { DEFAULT_AUTO_SKIP_SETTINGS, type AutoSkipSettings } from "../autoSkipRated";
 import { buildHandoffTrackIds, shuffled } from "../handoffPlan";
 
-const settings: AutoSkipSettings = {
-  enabled: true,
-  requireTempo: false,
-  requireIntensity: false,
-  requireGenre: false,
-};
+const settings: AutoSkipSettings = { ...DEFAULT_AUTO_SKIP_SETTINGS, enabled: true };
 const rated = { t: true, i: true, g: true };
 
 describe("buildHandoffTrackIds", () => {

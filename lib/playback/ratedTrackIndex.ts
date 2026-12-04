@@ -13,7 +13,9 @@ export async function loadRatedTrackIndex(
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from("ratings")
-      .select("spotify_id, tempo, intensity, rating_genres ( genre_tag_id )")
+      .select(
+        "spotify_id, score, tempo, intensity, rating_genres ( genre_tag_id ), rating_moments ( moment_tag_id, excluded )",
+      )
       .eq("user_id", userId)
       .range(from, from + PAGE - 1);
     if (error) throw new Error(error.message);

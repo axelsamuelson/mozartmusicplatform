@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  DEFAULT_AUTO_SKIP_SETTINGS,
   parseAutoSkipSettings,
   ratedTrackFactsFromRow,
   shouldAutoSkipTrack,
@@ -9,10 +10,8 @@ import {
 } from "../autoSkipRated";
 
 const on = (patch: Partial<AutoSkipSettings> = {}): AutoSkipSettings => ({
+  ...DEFAULT_AUTO_SKIP_SETTINGS,
   enabled: true,
-  requireTempo: false,
-  requireIntensity: false,
-  requireGenre: false,
   ...patch,
 });
 
@@ -46,11 +45,11 @@ describe("shouldAutoSkipTrack", () => {
 
 describe("ratedTrackFactsFromRow", () => {
   it("reads tempo, intensity and genres independently", () => {
-    assert.deepEqual(ratedTrackFactsFromRow({ tempo: 5, intensity: null, rating_genres: [] }), {
-      t: true,
-      i: false,
-      g: false,
-    });
+    const f = ratedTrackFactsFromRow({ tempo: 5, intensity: null, rating_genres: [] });
+    assert.equal(f.t, true);
+    assert.equal(f.i, false);
+    assert.equal(f.g, false);
+    assert.equal(f.tv, 5);
     assert.equal(ratedTrackFactsFromRow({ tempo: 0, intensity: 5 }).t, false);
     assert.equal(ratedTrackFactsFromRow({ rating_genres: [{ genre_tag_id: 1 }] }).g, true);
   });
@@ -58,17 +57,48 @@ describe("ratedTrackFactsFromRow", () => {
 
 describe("parseAutoSkipSettings", () => {
   it("defaults garbage to off", () => {
-    assert.deepEqual(parseAutoSkipSettings("x"), {
-      enabled: false,
-      requireTempo: false,
-      requireIntensity: false,
-      requireGenre: false,
-    });
+    assert.deepEqual(parseAutoSkipSettings("x"), DEFAULT_AUTO_SKIP_SETTINGS);
   });
 
   it("migrates the combined tempo/intensity setting", () => {
     const s = parseAutoSkipSettings({ enabled: true, requireTempoIntensity: true });
     assert.equal(s.requireTempo, true);
     assert.equal(s.requireIntensity, true);
+  });
+});
+
+describe("auto-skip filters", () => {
+  const facts = { t: true, i: true, g: true, s: 62, tv: 4, iv: 8, nf: [7] };
+  const filtersOnly = (patch: Partial<AutoSkipSettings>) => on({ skipRated: false, ...patch });
+
+  it("does nothing with skipRated off and no filters", () => {
+    assert.equal(shouldAutoSkipTrack(facts, filtersOnly({})), false);
+  });
+
+  it("skips scores outside the range", () => {
+    assert.equal(shouldAutoSkipTrack(facts, filtersOnly({ score: { min: 70, max: null } })), true);
+    assert.equal(shouldAutoSkipTrack(facts, filtersOnly({ score: { min: 60, max: 80 } })), false);
+  });
+
+  it("skips intensity/tempo outside the range, ignores missing values", () => {
+    assert.equal(shouldAutoSkipTrack(facts, filtersOnly({ intensity: { min: null, max: 6 } })), true);
+    assert.equal(shouldAutoSkipTrack(facts, filtersOnly({ tempo: { min: 3, max: 6 } })), false);
+    assert.equal(
+      shouldAutoSkipTrack({ ...facts, iv: null }, filtersOnly({ intensity: { min: null, max: 6 } })),
+      false,
+    );
+  });
+
+  it("skips tracks marked not-for a chosen moment", () => {
+    assert.equal(shouldAutoSkipTrack(facts, filtersOnly({ notForMomentIds: [7] })), true);
+    assert.equal(shouldAutoSkipTrack(facts, filtersOnly({ notForMomentIds: [3] })), false);
+  });
+
+  it("never skips unrated tracks via filters", () => {
+    assert.equal(shouldAutoSkipTrack(undefined, filtersOnly({ score: { min: 90, max: null } })), false);
+  });
+
+  it("keeps old saves skipping rated tracks", () => {
+    assert.equal(parseAutoSkipSettings({ enabled: true }).skipRated, true);
   });
 });
