@@ -14,7 +14,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Slider } from "@/components/ui/slider";
+import { OptionalSlider } from "@/components/OptionalSlider";
 import type { ItemType } from "@/lib/spotify/api";
 import { fetchWithRetry, userFacingFetchError } from "@/lib/http/fetchRetry";
 import { loadTagsCatalog, peekCachedTags } from "@/lib/ratings/tagsCache";
@@ -36,7 +36,7 @@ type CachedRow = {
 
 function stateFromRating(r: RatingDetail | null) {
   return {
-    score: r?.score ?? 50,
+    score: r?.score ?? null,
     comment: r?.comment ?? "",
     genreIds: r?.genres.map((g) => g.id) ?? [],
     tempo: r?.tempo ?? null,
@@ -79,7 +79,7 @@ export function NowPlayingRatingDialog({
   const [error, setError] = useState<string | null>(null);
   const dirtyRef = useRef(false);
 
-  const [score, setScore] = useState(50);
+  const [score, setScore] = useState<number | null>(null);
   const [comment, setComment] = useState("");
   const [genreIds, setGenreIds] = useState<number[]>([]);
   const [tempo, setTempo] = useState<number | null>(null);
@@ -167,6 +167,10 @@ export function NowPlayingRatingDialog({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (score == null) {
+      toast.error("Set a score first");
+      return;
+    }
     const savedForId = spotifyId;
     const previousRating = rating;
     const optimistic: RatingDetail = {
@@ -343,24 +347,29 @@ export function NowPlayingRatingDialog({
                         <span
                           className={cn(
                             "text-4xl font-bold tabular-nums tracking-tight transition-colors",
-                            scoreReadoutClass(score),
+                            score != null ? scoreReadoutClass(score) : "text-white/25",
                           )}
                         >
-                          {score}
+                          {score ?? "–"}
                         </span>
                       </div>
-                      <Slider
+                      <OptionalSlider
+                        aria-label="Score"
                         className="mt-3 w-full py-1"
                         min={0}
                         max={100}
-                        step={1}
-                        value={[score]}
-                        onValueChange={(v) => {
+                        value={score}
+                        onChange={(v) => {
                           dirtyRef.current = true;
-                          setScore(v[0] ?? 0);
+                          setScore(v);
                         }}
                         disabled={saving || deleting}
                       />
+                      {score == null ? (
+                        <p className="mt-2 text-xs italic text-white/35">
+                          Not rated yet · tap the bar to set a score
+                        </p>
+                      ) : null}
                     </section>
 
                     <TagPicker
@@ -426,7 +435,7 @@ export function NowPlayingRatingDialog({
                   ) : null}
                   <button
                     type="submit"
-                    disabled={saving || deleting}
+                    disabled={saving || deleting || score == null}
                     className="rounded-full bg-wam px-6 py-2 text-sm font-semibold text-black transition-colors hover:bg-wam/90 disabled:opacity-50"
                   >
                     {saving ? "Saving…" : isUpdate ? "Update" : "Save"}

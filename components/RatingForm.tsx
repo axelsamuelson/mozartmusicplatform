@@ -39,7 +39,7 @@ export interface RatingFormProps {
 
 function stateFromRating(r: RatingDetail | null) {
   return {
-    score: r?.score ?? 50,
+    score: r?.score ?? null,
     comment: r?.comment ?? "",
     genreIds: r?.genres.map((g) => g.id) ?? [],
     tempo: r?.tempo ?? null,
@@ -62,7 +62,7 @@ export function RatingForm({
 }: RatingFormProps) {
   const isDialog = presentation === "dialog";
   const initial = stateFromRating(initialRating);
-  const [score, setScore] = useState(initial.score);
+  const [score, setScore] = useState<number | null>(initial.score);
   const [comment, setComment] = useState(initial.comment);
   const [genreIds, setGenreIds] = useState(initial.genreIds);
   const [tempo, setTempo] = useState<number | null>(initial.tempo);
@@ -77,7 +77,7 @@ export function RatingForm({
   }, [onScoreChange]);
 
   useEffect(() => {
-    onScoreChangeRef.current?.(score);
+    if (score != null) onScoreChangeRef.current?.(score);
     // Publish the mounted score once so neighbors can render above the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only publish
   }, []);
@@ -89,6 +89,10 @@ export function RatingForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (score == null) {
+      toast.error("Set a score first");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -223,7 +227,7 @@ export function RatingForm({
       <div className={cn("flex flex-wrap items-center gap-2 md:gap-3", isDialog && "pt-1")}>
         <Button
           type="submit"
-          disabled={saving || deleting}
+          disabled={saving || deleting || score == null}
           size={isDialog ? "default" : "lg"}
           className={
             isDialog

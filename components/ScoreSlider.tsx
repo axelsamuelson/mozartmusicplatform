@@ -1,6 +1,6 @@
 "use client";
 
-import { Slider } from "@/components/ui/slider";
+import { OptionalSlider } from "@/components/OptionalSlider";
 import { sectionHeading } from "@/lib/wamUi";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,8 @@ export function scoreBadgeClass(score: number): string {
 }
 
 export interface ScoreSliderProps {
-  value: number;
+  /** Null = not rated yet (no thumb; first tap sets the score). */
+  value: number | null;
   onChange: (value: number) => void;
   disabled?: boolean;
   className?: string;
@@ -49,22 +50,24 @@ export function ScoreSlider({
           className={cn(
             "tabular-nums font-bold tracking-tight transition-colors",
             isDialog ? "text-2xl" : "text-3xl font-semibold md:text-4xl",
-            scoreReadoutClass(value),
+            value != null ? scoreReadoutClass(value) : "text-white/25",
           )}
         >
-          {value}
+          {value ?? "–"}
         </span>
       </div>
-      <Slider
+      <OptionalSlider
+        aria-label="Score"
         min={0}
         max={100}
-        step={1}
-        value={[value]}
-        onValueChange={(v) => onChange(v[0] ?? 0)}
+        value={value}
+        onChange={onChange}
         disabled={disabled}
         className={cn(isDialog ? "py-2" : "py-1")}
       />
-      {!isDialog ? (
+      {value == null ? (
+        <p className="text-xs italic text-white/35">Not rated yet · tap the bar to set a score</p>
+      ) : !isDialog ? (
         <p className="hidden text-xs text-white/50 md:block">0 = lowest, 100 = highest</p>
       ) : null}
     </div>

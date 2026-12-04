@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { Slider } from "@/components/ui/slider";
+import { OptionalSlider } from "@/components/OptionalSlider";
 import {
   comboDescriptor,
   intensityLabel,
@@ -22,8 +22,8 @@ export interface TempoIntensitySliderProps {
   intensityFirst?: boolean;
 }
 
-function clampScale(v: number | null, fallback = 5): number {
-  if (v == null || !Number.isFinite(v)) return fallback;
+function clampScale(v: number | null): number | null {
+  if (v == null || !Number.isFinite(v)) return null;
   return Math.min(10, Math.max(1, Math.round(v)));
 }
 
@@ -31,13 +31,15 @@ function ScaleRow({
   label,
   value,
   onValueChange,
+  onClear,
   valueLabel,
   disabled,
   compact,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   onValueChange: (v: number) => void;
+  onClear: () => void;
   valueLabel: string;
   disabled?: boolean;
   compact?: boolean;
@@ -53,22 +55,34 @@ function ScaleRow({
         >
           {label}
         </span>
-        <span
-          className={cn(
-            "font-bold tabular-nums",
-            compact ? "text-lg" : "text-xl md:text-2xl",
-            scaleValueColorClass(value),
-          )}
-        >
-          {value}
+        <span className="flex items-baseline gap-2">
+          {value != null ? (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={onClear}
+              className="text-[10px] font-medium uppercase tracking-wide text-white/35 transition-colors hover:text-white/70"
+            >
+              Clear
+            </button>
+          ) : null}
+          <span
+            className={cn(
+              "font-bold tabular-nums",
+              compact ? "text-lg" : "text-xl md:text-2xl",
+              value != null ? scaleValueColorClass(value) : "text-white/25",
+            )}
+          >
+            {value ?? "–"}
+          </span>
         </span>
       </div>
-      <Slider
+      <OptionalSlider
+        aria-label={label}
         min={1}
         max={10}
-        step={1}
-        value={[value]}
-        onValueChange={(v) => onValueChange(v[0] ?? value)}
+        value={value}
+        onChange={onValueChange}
         disabled={disabled}
         className={cn(
           "py-1 [&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-slate-700/80",
@@ -76,8 +90,13 @@ function ScaleRow({
           "[&_[data-slot=slider-thumb]]:size-4 [&_[data-slot=slider-thumb]]:border-0 [&_[data-slot=slider-thumb]]:bg-wam",
         )}
       />
-      <p className={cn("text-white/40", compact ? "text-[10px]" : "text-[11px] md:text-xs")}>
-        {valueLabel}
+      <p
+        className={cn(
+          value != null ? "text-white/40" : "italic text-white/30",
+          compact ? "text-[10px]" : "text-[11px] md:text-xs",
+        )}
+      >
+        {value != null ? valueLabel : "Not rated · tap to set"}
       </p>
     </div>
   );
@@ -101,7 +120,10 @@ export function TempoIntensitySlider({
   const showTempo = !intensityFirst || tempoOpen || tempo != null;
 
   const combo = useMemo(
-    () => comboDescriptor(tempoVal, intensityVal),
+    () =>
+      tempoVal != null && intensityVal != null
+        ? comboDescriptor(tempoVal, intensityVal)
+        : null,
     [tempoVal, intensityVal],
   );
 
@@ -145,7 +167,8 @@ export function TempoIntensitySlider({
             label="Tempo"
             value={tempoVal}
             onValueChange={setTempo}
-            valueLabel={tempoLabel(tempoVal)}
+            onClear={() => onChange(null, intensity)}
+            valueLabel={tempoVal != null ? tempoLabel(tempoVal) : ""}
             disabled={disabled}
             compact={compact || !isDialog}
           />
@@ -155,7 +178,8 @@ export function TempoIntensitySlider({
           label="Intensity"
           value={intensityVal}
           onValueChange={setIntensity}
-          valueLabel={intensityLabel(intensityVal)}
+          onClear={() => onChange(tempo, null)}
+          valueLabel={intensityVal != null ? intensityLabel(intensityVal) : ""}
           disabled={disabled}
           compact={compact || !isDialog}
         />
@@ -172,7 +196,7 @@ export function TempoIntensitySlider({
         </button>
       ) : null}
 
-      {showTempo ? (
+      {showTempo && combo ? (
         <div className="flex justify-center">
           <span
             className={cn(
