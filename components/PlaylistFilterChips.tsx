@@ -101,7 +101,10 @@ export function PlaylistFilterChips({
 
   chips.push({
     key: "score",
-    label: `≥${playlist.filter_min_score}`,
+    label:
+      playlist.filter_max_score != null
+        ? `${playlist.filter_min_score}–${playlist.filter_max_score}`
+        : `≥${playlist.filter_min_score}`,
     className: "border-wam/30 bg-wam/10 text-wam",
   });
 

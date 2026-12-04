@@ -97,6 +97,7 @@ export default function PlaylistsPage() {
         filter_intensity_min: filters.filter_intensity_min,
         filter_intensity_max: filters.filter_intensity_max,
         filter_min_score: filters.filter_min_score,
+        filter_max_score: filters.filter_max_score,
         filter_release_year_min: filters.filter_release_year_min,
         filter_release_year_max: filters.filter_release_year_max,
         sort_order: sortOrder,

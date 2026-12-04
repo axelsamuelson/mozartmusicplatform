@@ -147,3 +147,13 @@ describe("ratingMatchesPlaylistFilters tempo/intensity", () => {
     assert.equal(ratingMatchesPlaylistFilters(rating({ score: 80, tempo: 5, intensity: 2 }), withVibe), false);
   });
 });
+
+describe("ratingMatchesPlaylistFilters score range", () => {
+  it("respects max score when set", () => {
+    const f: WamPlaylistFilters = { ...baseFilters, filter_min_score: 60, filter_max_score: 74 };
+    assert.equal(ratingMatchesPlaylistFilters(rating({ score: 74 }), f), true);
+    assert.equal(ratingMatchesPlaylistFilters(rating({ score: 75 }), f), false);
+    assert.equal(ratingMatchesPlaylistFilters(rating({ score: 59 }), f), false);
+    assert.equal(ratingMatchesPlaylistFilters(rating({ score: 99 }), { ...f, filter_max_score: null }), true);
+  });
+});

@@ -81,7 +81,11 @@ export function summarizePlaylistFilters(row: WamPlaylistRow): string {
         : `${row.filter_moments.length} moments`,
     );
   }
-  parts.push(`Min score ${row.filter_min_score}`);
+  parts.push(
+    row.filter_max_score != null
+      ? `Score ${row.filter_min_score}–${row.filter_max_score}`
+      : `Min score ${row.filter_min_score}`,
+  );
   parts.push(playlistSortOrderLabel(row.sort_order));
   return parts.join(" · ");
 }

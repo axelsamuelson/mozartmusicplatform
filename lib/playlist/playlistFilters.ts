@@ -5,6 +5,7 @@ export type PlaylistFiltersState = {
   filter_genres: string[];
   filter_moments: string[];
   filter_min_score: number;
+  filter_max_score: number | null;
   filter_vibes: string[];
   filter_tempo_min: number | null;
   filter_tempo_max: number | null;
@@ -19,6 +20,7 @@ export function emptyPlaylistFilters(): PlaylistFiltersState {
     filter_genres: [],
     filter_moments: [],
     filter_min_score: 0,
+    filter_max_score: null,
     filter_vibes: [],
     filter_tempo_min: null,
     filter_tempo_max: null,
@@ -34,6 +36,7 @@ export function filtersFromPlaylistRow(row: WamPlaylistRow): PlaylistFiltersStat
     filter_genres: row.filter_genres ?? [],
     filter_moments: row.filter_moments ?? [],
     filter_min_score: row.filter_min_score,
+    filter_max_score: row.filter_max_score ?? null,
     filter_vibes: row.filter_vibes ?? [],
     filter_tempo_min: row.filter_tempo_min ?? null,
     filter_tempo_max: row.filter_tempo_max ?? null,
@@ -62,6 +65,7 @@ export function parsePlaylistFiltersInput(body: {
   filter_genres?: unknown;
   filter_moments?: unknown;
   filter_min_score?: unknown;
+  filter_max_score?: unknown;
   filter_vibes?: unknown;
   filter_tempo_min?: unknown;
   filter_tempo_max?: unknown;
@@ -86,6 +90,12 @@ export function parsePlaylistFiltersInput(body: {
       Number.isFinite(body.filter_min_score)
         ? Math.max(0, Math.min(100, Math.round(body.filter_min_score)))
         : 0,
+    filter_max_score:
+      typeof body.filter_max_score === "number" &&
+      Number.isFinite(body.filter_max_score) &&
+      Math.round(body.filter_max_score) < 100
+        ? Math.max(0, Math.round(body.filter_max_score))
+        : null,
     filter_vibes,
     filter_tempo_min: clampScale1to10(body.filter_tempo_min),
     filter_tempo_max: clampScale1to10(body.filter_tempo_max),
@@ -103,6 +113,7 @@ export function playlistFiltersToDbColumns(
     filter_genres: filters.filter_genres.length ? filters.filter_genres : null,
     filter_moments: filters.filter_moments.length ? filters.filter_moments : null,
     filter_min_score: filters.filter_min_score,
+    filter_max_score: filters.filter_max_score,
     filter_vibes: filters.filter_vibes.length ? filters.filter_vibes : null,
     filter_tempo_min: filters.filter_tempo_min,
     filter_tempo_max: filters.filter_tempo_max,
@@ -121,6 +132,7 @@ export function parsePlaylistPatchBody(body: {
   filter_genres?: unknown;
   filter_moments?: unknown;
   filter_min_score?: unknown;
+  filter_max_score?: unknown;
   filter_vibes?: unknown;
   filter_tempo_min?: unknown;
   filter_tempo_max?: unknown;
@@ -158,6 +170,7 @@ export function parsePlaylistPatchBody(body: {
     body.filter_genres !== undefined ||
     body.filter_moments !== undefined ||
     body.filter_min_score !== undefined ||
+    body.filter_max_score !== undefined ||
     body.filter_vibes !== undefined ||
     body.filter_tempo_min !== undefined ||
     body.filter_tempo_max !== undefined ||

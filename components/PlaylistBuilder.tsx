@@ -319,22 +319,33 @@ export function PlaylistBuilder({
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
-          <label className={sectionHeading}>Minimum score</label>
-          <span className="text-sm tabular-nums text-white">{value.filter_min_score}</span>
+          <label className={sectionHeading}>Score</label>
+          <span className="text-sm tabular-nums text-white">
+            {value.filter_min_score}
+            <span className="text-white/35"> – </span>
+            {value.filter_max_score ?? 100}
+          </span>
         </div>
         <Slider
           disabled={disabled}
           min={0}
           max={100}
           step={1}
-          value={[value.filter_min_score]}
-          onValueChange={([n]) =>
+          minStepsBetweenThumbs={0}
+          value={[value.filter_min_score, value.filter_max_score ?? 100]}
+          onValueChange={([lo, hi]) =>
             onChange({
               ...value,
-              filter_min_score: typeof n === "number" ? n : value.filter_min_score,
+              filter_min_score: typeof lo === "number" ? lo : value.filter_min_score,
+              // 100 = no upper limit.
+              filter_max_score: typeof hi === "number" && hi < 100 ? hi : null,
             })
           }
         />
+        <div className="flex justify-between text-[10px] text-white/35">
+          <span>Min</span>
+          <span>Max</span>
+        </div>
       </section>
 
       <section className="flex flex-col gap-2">

@@ -16,6 +16,8 @@ export interface WamPlaylistRow {
   filter_mood_levels: number[] | null;
   filter_moments: string[] | null;
   filter_min_score: number;
+  /** Null = no upper limit. */
+  filter_max_score: number | null;
   filter_vibes: string[] | null;
   filter_tempo_min: number | null;
   filter_tempo_max: number | null;

@@ -11,6 +11,8 @@ export interface WamPlaylistFilters {
   filter_mood_levels: number[] | null;
   filter_moments: string[] | null;
   filter_min_score: number;
+  /** Null/undefined = no upper limit. */
+  filter_max_score?: number | null;
   filter_vibes: string[] | null;
   filter_tempo_min: number | null;
   filter_tempo_max: number | null;
@@ -26,6 +28,7 @@ export function ratingMatchesPlaylistFilters(
 ): boolean {
   if (!r.item || r.item.type !== "track") return false;
   if (r.score < f.filter_min_score) return false;
+  if (f.filter_max_score != null && r.score > f.filter_max_score) return false;
 
   const genreNames = r.genres.map((g) => g.name);
   if (f.filter_genres?.length) {
