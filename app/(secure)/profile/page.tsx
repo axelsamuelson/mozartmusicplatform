@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ActivityChart } from "@/components/ActivityChart";
 import { GenreChart } from "@/components/GenreChart";
 import { MoodChart } from "@/components/MoodChart";
+import { ProfileStats, type ProfileStatsPayload } from "@/components/ProfileStats";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { glassCard, pageHeading, pageSub, sectionHeading } from "@/lib/wamUi";
@@ -27,6 +28,7 @@ type OverviewPayload = {
   activity_by_month: ActivityMonth[];
   genre_counts: GenreCountRow[];
   mood_by_level: MoodLevelCount[];
+  stats?: ProfileStatsPayload;
 };
 
 function TopList({
@@ -150,6 +152,16 @@ export default function ProfilePage() {
         <p className="text-sm text-red-400" role="alert">
           {error}
         </p>
+      ) : null}
+
+      {loading || !data ? (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className={`h-[9.5rem] ${glassCard}`} />
+          ))}
+        </div>
+      ) : data.stats ? (
+        <ProfileStats stats={data.stats} />
       ) : null}
 
       {loading || !data ? (
