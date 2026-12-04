@@ -33,6 +33,7 @@ import { NowPlayingRatingDialog } from "@/components/NowPlayingRatingDialog";
 import { AutoSkipMenu } from "@/components/AutoSkipMenu";
 import { NowPlayingTempoIntensity } from "@/components/NowPlayingTempoIntensity";
 import { useAutoSkipRated } from "@/lib/playback/useAutoSkipRated";
+import { WAM_RATINGS_MUTATED } from "@/lib/wamRatingEvents";
 import { scoreBadgeClass } from "@/components/ScoreSlider";
 import {
   registerAuditClientProvider,
@@ -540,6 +541,42 @@ export function Player() {
       });
     return () => ac.abort();
   }, [hasUser, nowTrackId]);
+
+  // Ratings saved elsewhere (track page, rating cards): drop the cache and
+  // refresh the badge for the playing track without flashing "Rate".
+  useEffect(() => {
+    let timer: number | undefined;
+    const onMutated = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        ratingByTrackIdRef.current.clear();
+        const trackId = ratingTrackIdRef.current;
+        if (!trackId) return;
+        const gen = ratingMutationGenRef.current;
+        void fetch(`/api/ratings?spotify_id=${encodeURIComponent(trackId)}&lite=1`, {
+          cache: "no-store",
+        })
+          .then(async (res) => {
+            if (!res.ok) return;
+            const body = (await res.json().catch(() => ({}))) as {
+              rating?: RatingDetail | null;
+            };
+            if (ratingTrackIdRef.current !== trackId || ratingMutationGenRef.current !== gen) {
+              return;
+            }
+            const next = body.rating ?? null;
+            ratingByTrackIdRef.current.set(trackId, next);
+            setCurrentTrackRating(next);
+          })
+          .catch(() => {});
+      }, 400);
+    };
+    window.addEventListener(WAM_RATINGS_MUTATED, onMutated);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(WAM_RATINGS_MUTATED, onMutated);
+    };
+  }, []);
 
   useEffect(() => {
     setRateDialogOpen(false);
@@ -1078,18 +1115,14 @@ export function Player() {
           displayArtist={hasAnyTrack ? artistLine : ""}
           displayImageUrl={artUrl}
           onRatingUpdated={(r, forId) => {
-            ratingMutationGenRef.current += 1;
+            // Saves resolve async with a callback from an older render, so compare
+            // against the ref (track playing *now*), never the closed-over nowTrackId.
             const id = r?.spotify_id ?? forId;
             if (!id) return;
-            if (r == null) {
-              ratingByTrackIdRef.current.set(id, null);
-              if (ratingTrackIdRef.current === id) {
-                setCurrentTrackRating(null);
-              }
-              return;
-            }
-            ratingByTrackIdRef.current.set(r.spotify_id, r);
-            if (r.spotify_id !== nowTrackId) return;
+            ratingByTrackIdRef.current.set(id, r);
+            if (ratingTrackIdRef.current !== id) return;
+            // Only cancel an in-flight fetch for the same track.
+            ratingMutationGenRef.current += 1;
             setCurrentTrackRating(r);
           }}
         />
